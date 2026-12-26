@@ -1,0 +1,33 @@
+services:
+  minerva:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      - MINERVA_BASE_URL=${MINERVA_BASE_URL:-http://localhost:3000}
+      - MINERVA_API_KEY=${MINERVA_API_KEY:-minerva-dev-key-change-me}
+      - MINERVA_SESSION_SECRET=${MINERVA_SESSION_SECRET:-minerva-session-secret-change-me}
+      - MINERVA_DATA_DIR=/data
+      # Uncomment below (and enable postgres profile) to run with PostgreSQL instead of SQLite:
+      # - DATABASE_URL=postgresql://minerva:minerva@postgres:5432/minerva
+    volumes:
+      - minerva_data:/data
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      - POSTGRES_USER=minerva
+      - POSTGRES_PASSWORD=minerva
+      - POSTGRES_DB=minerva
+    volumes:
+      - minerva_pg:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  minerva_data:
+  minerva_pg:

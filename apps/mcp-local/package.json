@@ -1,0 +1,23 @@
+{
+  "name": "@minerva/mcp-local",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Minerva Local MCP Server (stdio) — Publish local files and directories directly from Claude Code, Gemini CLI, and Antigravity.",
+  "bin": {
+    "minerva-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@minerva/shared": "*",
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.18",
+    "typescript": "^5.8.2"
+  }
+}

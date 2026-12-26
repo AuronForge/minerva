@@ -1,0 +1,228 @@
+import crypto from "node:crypto";
+import {
+  createProjectSchema,
+  grantPermissionSchema,
+  normalizeSlug,
+  updateProjectSchema,
+  type AccessRole,
+  type CreateProjectInput,
+  type GrantPermissionInput,
+  type PermissionEntry,
+  type ProjectDetail,
+  type ProjectRecord,
+  type ProjectSummary,
+  type SessionUser,
+  type UpdateProjectInput,
+} from "@minerva/shared";
+import { resolveHighestPermissionRole } from "./auth";
+import { getConfig } from "./config";
+import { getDb } from "./db";
+import { toPublicSummary } from "./artifacts";
+
+export async function resolveProjectRole(
+  project: ProjectRecord,
+  user: SessionUser | null
+): Promise<AccessRole | null> {
+  if (!user) return null;
+  if (user.isAdmin || user.email.toLowerCase() === project.ownerEmail.toLowerCase()) {
+    return "owner";
+  }
+  const db = await getDb();
+  const perms = await db.listProjectPermissions(project.id);
+  return resolveHighestPermissionRole(user.email, perms);
+}
+
+export async function createProject(
+  rawInput: CreateProjectInput,
+  actor: SessionUser,
+  baseUrlOverride?: string
+): Promise<ProjectSummary> {
+  const input = createProjectSchema.parse(rawInput);
+  const db = await getDb();
+  const baseUrl = (baseUrlOverride || getConfig().baseUrl).replace(/\/+$/, "");
+
+  const baseSlug = input.slug || normalizeSlug(input.name) || `projeto-${crypto.randomBytes(3).toString("hex")}`;
+  const existing = await db.getProjectBySlug(baseSlug);
+  const slug = existing ? `${baseSlug}-${crypto.randomBytes(2).toString("hex")}` : baseSlug;
+
+  const now = new Date().toISOString();
+  const record = await db.createProject({
+    id: crypto.randomUUID(),
+    slug,
+    name: input.name.trim(),
+    description: input.description?.trim() || null,
+    clientName: input.clientName?.trim() || null,
+    ownerEmail: actor.email.toLowerCase(),
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  return {
+    ...record,
+    artifactCount: 0,
+    url: `${baseUrl}/p/${record.slug}`,
+  };
+}
+
+export async function listProjectsForUser(
+  user: SessionUser | null,
+  baseUrlOverride?: string
+): Promise<ProjectSummary[]> {
+  const db = await getDb();
+  const baseUrl = (baseUrlOverride || getConfig().baseUrl).replace(/\/+$/, "");
+  const projects = await db.listProjects();
+  const allArtifacts = await db.listArtifacts({});
+
+  const visible: ProjectSummary[] = [];
+  for (const project of projects) {
+    const projectArtifacts = allArtifacts.filter((a) => a.projectId === project.id);
+    const role = await resolveProjectRole(project, user);
+    const hasPublicArtifact = projectArtifacts.some(
+      (a) => a.accessMode === "public" && a.publishedVersion !== null
+    );
+
+    if (role || hasPublicArtifact) {
+      visible.push({
+        ...project,
+        artifactCount: role
+          ? projectArtifacts.length
+          : projectArtifacts.filter((a) => a.accessMode === "public" && a.publishedVersion !== null).length,
+        url: `${baseUrl}/p/${project.slug}`,
+      });
+    }
+  }
+  return visible;
+}
+
+export async function getProjectDetailForUser(
+  slug: string,
+  user: SessionUser | null,
+  baseUrlOverride?: string
+): Promise<{ detail: ProjectDetail; role: AccessRole | null } | null> {
+  const db = await getDb();
+  const project = await db.getProjectBySlug(slug);
+  if (!project) return null;
+
+  const baseUrl = (baseUrlOverride || getConfig().baseUrl).replace(/\/+$/, "");
+  const role = await resolveProjectRole(project, user);
+  const permissions = await db.listProjectPermissions(project.id);
+  const projectArtifacts = await db.listArtifacts({ projectId: project.id });
+
+  const visibleArtifacts = [];
+  for (const art of projectArtifacts) {
+    const artPerms = await db.listArtifactPermissions(art.id);
+    let artRole: AccessRole | null = role;
+    if (user && (user.isAdmin || user.email.toLowerCase() === art.ownerEmail.toLowerCase())) {
+      artRole = "owner";
+    } else if (user) {
+      const direct = resolveHighestPermissionRole(user.email, artPerms);
+      if (direct === "editor") artRole = "editor";
+      else if (!artRole && direct) artRole = direct;
+    }
+
+    if (!artRole && (art.accessMode === "public" || art.accessMode === "unlisted")) {
+      artRole = "viewer";
+    }
+
+    if (!artRole) continue;
+    // Viewers only see artifacts that have a published version
+    if (artRole === "viewer" && !art.publishedVersion) continue;
+
+    visibleArtifacts.push(
+      toPublicSummary(art, {
+        baseUrl,
+        projectSlug: project.slug,
+        projectName: project.name,
+        myRole: artRole,
+      })
+    );
+  }
+
+  return {
+    role,
+    detail: {
+      ...project,
+      artifactCount: visibleArtifacts.length,
+      url: `${baseUrl}/p/${project.slug}`,
+      permissions: role === "owner" ? permissions : [],
+      artifacts: visibleArtifacts,
+    },
+  };
+}
+
+export async function updateProjectBySlug(
+  slug: string,
+  rawPatch: UpdateProjectInput,
+  actor: SessionUser,
+  baseUrlOverride?: string
+): Promise<ProjectSummary | null> {
+  const db = await getDb();
+  const project = await db.getProjectBySlug(slug);
+  if (!project) return null;
+  const role = await resolveProjectRole(project, actor);
+  if (role !== "owner") {
+    throw new Error("Apenas o dono do projeto pode alterá-lo.");
+  }
+
+  const patch = updateProjectSchema.parse(rawPatch);
+  const updated = await db.updateProject(slug, {
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  });
+  if (!updated) return null;
+  const artifacts = await db.listArtifacts({ projectId: updated.id });
+  const baseUrl = (baseUrlOverride || getConfig().baseUrl).replace(/\/+$/, "");
+  return {
+    ...updated,
+    artifactCount: artifacts.length,
+    url: `${baseUrl}/p/${updated.slug}`,
+  };
+}
+
+export async function deleteProjectBySlug(slug: string, actor: SessionUser): Promise<boolean> {
+  const db = await getDb();
+  const project = await db.getProjectBySlug(slug);
+  if (!project) return false;
+  const role = await resolveProjectRole(project, actor);
+  if (role !== "owner") {
+    throw new Error("Apenas o dono do projeto pode excluí-lo.");
+  }
+  return db.deleteProject(slug);
+}
+
+export async function grantProjectPermission(
+  slug: string,
+  rawInput: GrantPermissionInput,
+  actor: SessionUser
+): Promise<PermissionEntry> {
+  const db = await getDb();
+  const project = await db.getProjectBySlug(slug);
+  if (!project) throw new Error("Projeto não encontrado.");
+  const role = await resolveProjectRole(project, actor);
+  if (role !== "owner") {
+    throw new Error("Apenas o dono do projeto pode gerenciar permissões.");
+  }
+
+  const input = grantPermissionSchema.parse(rawInput);
+  return db.upsertProjectPermission(project.id, {
+    id: crypto.randomUUID(),
+    emailOrDomain: input.emailOrDomain,
+    role: input.role,
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export async function revokeProjectPermission(
+  slug: string,
+  emailOrDomain: string,
+  actor: SessionUser
+): Promise<boolean> {
+  const db = await getDb();
+  const project = await db.getProjectBySlug(slug);
+  if (!project) throw new Error("Projeto não encontrado.");
+  const role = await resolveProjectRole(project, actor);
+  if (role !== "owner") {
+    throw new Error("Apenas o dono do projeto pode remover permissões.");
+  }
+  return db.deleteProjectPermission(project.id, emailOrDomain);
+}

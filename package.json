@@ -1,0 +1,21 @@
+{
+  "name": "minerva",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minerva — Publish and share AI-generated HTML/CSS/JS and Markdown artifacts with built-in Remote & Local MCP servers.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@minerva/web",
+    "build": "npm run build --workspace=@minerva/shared && npm run build --workspace=@minerva/mcp-local && npm run build --workspace=@minerva/web",
+    "start": "npm run start --workspace=@minerva/web",
+    "mcp:local": "node apps/mcp-local/dist/index.js",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "typecheck": "npm run typecheck --workspace=@minerva/shared && npm run typecheck --workspace=@minerva/mcp-local && npm run typecheck --workspace=@minerva/web"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

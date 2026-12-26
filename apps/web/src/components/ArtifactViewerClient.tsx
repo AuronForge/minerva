@@ -1,0 +1,583 @@
+"use client";
+
+import type { AccessRole, ArtifactVersion, PublicArtifactSummary } from "@minerva/shared";
+import {
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  FolderKanban,
+  Globe,
+  Link2,
+  ListTree,
+  Lock,
+  MonitorPlay,
+  Plus,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MarkdownRenderer } from "./MarkdownRenderer";
+import { MinervaLogo } from "./Navbar";
+import { ThemeToggle } from "./ThemeToggle";
+
+interface ArtifactViewerClientProps {
+  artifact: PublicArtifactSummary;
+  versions: ArtifactVersion[];
+  activeVersion: ArtifactVersion;
+  role: AccessRole;
+  canPublish: boolean;
+  iframeSrc?: string;
+  markdownContent?: string;
+  rawDownloadUrl: string;
+}
+
+export function ArtifactViewerClient({
+  artifact,
+  versions,
+  activeVersion,
+  role,
+  canPublish,
+  iframeSrc,
+  markdownContent,
+  rawDownloadUrl,
+}: ArtifactViewerClientProps) {
+  const router = useRouter();
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const sections = activeVersion.sections || [];
+
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedSectionId, setCopiedSectionId] = useState<string | null>(null);
+  const [presentationMode, setPresentationMode] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(sections[0]?.id ?? null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+
+  const navigateToSection = useCallback(
+    (sectionId: string) => {
+      setActiveSectionId(sectionId);
+      setSectionsOpen(false);
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", `#${encodeURIComponent(sectionId)}`);
+      }
+      if (artifact.type === "html") {
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: "minerva:scrollTo", sectionId },
+          "*"
+        );
+      } else {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    },
+    [artifact.type]
+  );
+
+  const copySectionLink = useCallback(async (sectionId: string) => {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${encodeURIComponent(sectionId)}`;
+    await navigator.clipboard.writeText(url).catch(() => {});
+    setCopiedSectionId(sectionId);
+    setTimeout(() => setCopiedSectionId(null), 1800);
+  }, []);
+
+  // Listen for activeSection messages coming from sandboxed HTML iframe
+  useEffect(() => {
+    function onMessage(ev: MessageEvent) {
+      if (ev.data && typeof ev.data === "object" && ev.data.type === "minerva:activeSection") {
+        if (typeof ev.data.sectionId === "string") {
+          setActiveSectionId(ev.data.sectionId);
+        }
+      }
+    }
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  // Honor initial #hash on load (Markdown)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const initialHash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+    if (!initialHash) return;
+    setActiveSectionId(initialHash);
+    if (artifact.type === "markdown") {
+      setTimeout(() => {
+        document.getElementById(initialHash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+    }
+  }, [artifact.type]);
+
+  // Keyboard shortcuts for Presentation Mode (F, Esc, Left/Right arrows)
+  useEffect(() => {
+    function onKeyDown(ev: KeyboardEvent) {
+      const target = ev.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+
+      if (ev.key === "Escape" && presentationMode) {
+        setPresentationMode(false);
+        return;
+      }
+      if ((ev.key === "f" || ev.key === "F") && !ev.ctrlKey && !ev.metaKey) {
+        ev.preventDefault();
+        setPresentationMode((v) => !v);
+        return;
+      }
+      if (presentationMode && sections.length > 0) {
+        const idx = Math.max(0, sections.findIndex((s) => s.id === activeSectionId));
+        if (ev.key === "ArrowRight" || ev.key === "PageDown") {
+          ev.preventDefault();
+          const next = sections[Math.min(sections.length - 1, idx + 1)];
+          if (next) navigateToSection(next.id);
+        } else if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
+          ev.preventDefault();
+          const prev = sections[Math.max(0, idx - 1)];
+          if (prev) navigateToSection(prev.id);
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [presentationMode, sections, activeSectionId, navigateToSection]);
+
+  async function copyShareLink() {
+    await navigator.clipboard.writeText(window.location.href).catch(() => {});
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 1800);
+  }
+
+  async function handleApprovePublish() {
+    setPublishing(true);
+    setPublishError(null);
+    try {
+      const res = await fetch(
+        `/api/artifacts/${encodeURIComponent(artifact.slug)}/versions/${encodeURIComponent(activeVersion.version)}/publish`,
+        { method: "POST" }
+      );
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setPublishError(data.error || "Não foi possível aprovar e publicar.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setPublishError("Erro de conexão ao publicar.");
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  const currentSectionIdx = Math.max(0, sections.findIndex((s) => s.id === activeSectionId));
+  const currentSection = sections[currentSectionIdx];
+
+  const accessBadge =
+    artifact.accessMode === "public" ? (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]">
+        <Globe className="h-3 w-3 text-[var(--success)]" /> Público
+      </span>
+    ) : artifact.accessMode === "restricted" ? (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--accent)]">
+        <Lock className="h-3 w-3" /> Restrito
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]">
+        <Link2 className="h-3 w-3" /> Não-listado
+      </span>
+    );
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
+      {/* Curation Draft Banner */}
+      {!presentationMode && activeVersion.status === "draft" && (
+        <div className="border-b border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-[var(--fg)]">
+              <span className="rounded-md bg-[var(--accent)] px-2 py-0.5 font-mono font-semibold text-white">
+                RASCUNHO · v{activeVersion.version}
+              </span>
+              <span>
+                Criado por <strong>{activeVersion.createdByEmail}</strong>. Visualizadores continuam vendo{" "}
+                {artifact.publishedVersion ? `v${artifact.publishedVersion}` : "nada até a aprovação"}.
+              </span>
+            </div>
+            {canPublish && (
+              <button
+                type="button"
+                onClick={handleApprovePublish}
+                disabled={publishing}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {publishing ? "Publicando..." : `Aprovar e Publicar v${activeVersion.version}`}
+              </button>
+            )}
+          </div>
+          {publishError && (
+            <p className="mx-auto mt-1 max-w-7xl text-xs font-medium text-[var(--danger)]">{publishError}</p>
+          )}
+        </div>
+      )}
+
+      {/* Slim Viewer Header (hidden in Presentation Mode) */}
+      {!presentationMode && (
+        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <Link
+                href="/"
+                title="Voltar para Minerva · AuronForge"
+                className="flex items-center gap-2 shrink-0 hover:opacity-80"
+              >
+                <MinervaLogo size={24} />
+                <span className="hidden sm:inline font-serif text-lg text-[var(--fg)]">Minerva</span>
+              </Link>
+
+              {artifact.projectSlug && (
+                <>
+                  <span className="hidden md:inline text-[var(--border-strong)]">/</span>
+                  <Link
+                    href={`/p/${artifact.projectSlug}`}
+                    className="hidden md:inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--accent)] shrink-0"
+                  >
+                    <FolderKanban className="h-3.5 w-3.5" />
+                    {artifact.projectName}
+                  </Link>
+                </>
+              )}
+
+              <span className="text-[var(--border-strong)]">/</span>
+
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--bg-subtle)] text-[var(--accent)]">
+                  {artifact.type === "html" ? (
+                    <Code2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5" />
+                  )}
+                </span>
+                <h1 className="truncate text-xs sm:text-sm font-semibold text-[var(--fg)]">
+                  {artifact.title}
+                </h1>
+                <div className="hidden lg:block">{accessBadge}</div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Sections Drawer Button (Priority #1) */}
+              {sections.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSectionsOpen((v) => !v)}
+                  title="Navegar e copiar links diretos das seções"
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    sectionsOpen
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
+                  }`}
+                >
+                  <ListTree className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  <span className="hidden sm:inline">Seções ({sections.length})</span>
+                </button>
+              )}
+
+              {/* Presentation Mode Button (Priority #2) */}
+              <button
+                type="button"
+                onClick={() => setPresentationMode(true)}
+                title="Modo Apresentação (atalho: F)"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+              >
+                <MonitorPlay className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span className="hidden md:inline">Apresentar</span>
+              </button>
+
+              {/* SemVer Version Switcher */}
+              {versions.length > 0 && (
+                <select
+                  aria-label="Selecionar versão SemVer"
+                  value={activeVersion.version}
+                  onChange={(e) => router.push(`/a/${artifact.slug}?v=${encodeURIComponent(e.target.value)}`)}
+                  className="h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-mono text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none cursor-pointer"
+                >
+                  {versions.map((v) => (
+                    <option key={v.id} value={v.version}>
+                      v{v.version}
+                      {v.status === "draft"
+                        ? " (Rascunho)"
+                        : v.version === artifact.publishedVersion
+                          ? " (Publicado)"
+                          : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* New SemVer version button for Owner & Editor */}
+              {(role === "owner" || role === "editor") && (
+                <Link
+                  href={`/publish?slug=${encodeURIComponent(artifact.slug)}`}
+                  title="Gerar nova versão SemVer"
+                  className="hidden sm:inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  <span className="hidden lg:inline">Nova versão</span>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                onClick={copyShareLink}
+                title="Copiar link"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-2.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+              >
+                {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{copiedLink ? "Copiado" : "Link"}</span>
+              </button>
+
+              <a
+                href={rawDownloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={artifact.type === "html" ? "Abrir arquivo isolado" : "Ver Markdown bruto"}
+                className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              >
+                {artifact.type === "html" ? (
+                  <ExternalLink className="h-3.5 w-3.5" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+              </a>
+
+              <ThemeToggle compact />
+            </div>
+          </div>
+        </header>
+      )}
+
+      {/* Slide-over Sections Drawer (Desktop & Mobile — Priority #1) */}
+      {sectionsOpen && !presentationMode && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/35 backdrop-blur-[1px]" onClick={() => setSectionsOpen(false)}>
+          <div
+            className="w-full max-w-sm bg-[var(--surface)] border-l border-[var(--border)] h-full flex flex-col shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--fg)]">Seções do artefato</h2>
+                <p className="text-[11px] text-[var(--fg-muted)]">
+                  Clique para navegar ou copie o link direto para enviar no WhatsApp.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSectionsOpen(false)}
+                className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-1">
+              {sections.map((s) => {
+                const isAct = activeSectionId === s.id;
+                const isCopied = copiedSectionId === s.id;
+                return (
+                  <div
+                    key={s.id}
+                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs transition-colors ${
+                      isAct
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold"
+                        : "hover:bg-[var(--bg-subtle)] text-[var(--fg)]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => navigateToSection(s.id)}
+                      className="flex-1 text-left truncate cursor-pointer"
+                      style={{ paddingLeft: `${Math.max(0, s.level - 1) * 10}px` }}
+                    >
+                      {s.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copySectionLink(s.id)}
+                      title={`Copiar /a/${artifact.slug}#${s.id}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] font-normal text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer shrink-0"
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check className="h-3 w-3 text-[var(--success)]" />
+                          <span>Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Link2 className="h-3 w-3" />
+                          <span>#link</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Presentation Mode Floating Controls (Priority #2) */}
+      {presentationMode && (
+        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)]/95 px-3 py-1.5 shadow-xl backdrop-blur-md max-w-[95vw]">
+          {sections.length > 0 && (
+            <>
+              <button
+                type="button"
+                disabled={currentSectionIdx <= 0}
+                onClick={() => {
+                  const prev = sections[currentSectionIdx - 1];
+                  if (prev) navigateToSection(prev.id);
+                }}
+                title="Seção anterior (←)"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--fg)] hover:bg-[var(--bg-subtle)] disabled:opacity-35 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+
+              <div className="px-2 text-xs text-center min-w-0 max-w-[200px] sm:max-w-[300px]">
+                <div className="truncate font-medium text-[var(--fg)]">
+                  {currentSection?.title || artifact.title}
+                </div>
+                <div className="text-[10px] font-mono text-[var(--fg-subtle)]">
+                  {currentSectionIdx + 1} / {sections.length}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={currentSectionIdx >= sections.length - 1}
+                onClick={() => {
+                  const next = sections[currentSectionIdx + 1];
+                  if (next) navigateToSection(next.id);
+                }}
+                title="Próxima seção (→)"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--fg)] hover:bg-[var(--bg-subtle)] disabled:opacity-35 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+
+              <div className="h-4 w-px bg-[var(--border)] mx-0.5" />
+
+              {currentSection && (
+                <button
+                  type="button"
+                  onClick={() => copySectionLink(currentSection.id)}
+                  title="Copiar link desta seção"
+                  className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)] cursor-pointer"
+                >
+                  {copiedSectionId === currentSection.id ? (
+                    <Check className="h-3.5 w-3.5 text-[var(--success)]" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setPresentationMode(false)}
+            title="Sair do Modo Apresentação (Esc)"
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+            <span>Sair</span>
+          </button>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      {artifact.type === "html" && iframeSrc ? (
+        <div className="relative flex-1 flex flex-col">
+          <iframe
+            ref={iframeRef}
+            src={iframeSrc}
+            title={artifact.title}
+            sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads"
+            onLoad={() => {
+              const hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+              if (hash) {
+                setTimeout(() => {
+                  iframeRef.current?.contentWindow?.postMessage(
+                    { type: "minerva:scrollTo", sectionId: hash },
+                    "*"
+                  );
+                }, 120);
+              }
+            }}
+            className="w-full flex-1 border-0 bg-white"
+            style={{ minHeight: presentationMode ? "100vh" : "calc(100vh - 3.5rem)" }}
+          />
+        </div>
+      ) : (
+        <>
+          <main
+            className={`flex-1 w-full px-4 sm:px-8 ${
+              presentationMode ? "py-12 sm:py-16 pb-24" : "py-8 sm:py-12"
+            }`}
+          >
+            {artifact.description && !presentationMode && (
+              <div
+                className={`mx-auto mb-8 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-sm text-[var(--fg-muted)] ${
+                  sections.length >= 2 ? "max-w-6xl" : "max-w-3xl"
+                }`}
+              >
+                {artifact.description}
+              </div>
+            )}
+
+            <MarkdownRenderer
+              content={markdownContent ?? ""}
+              sections={sections}
+              activeSectionId={activeSectionId}
+              showToc={!presentationMode}
+              onSelectSection={navigateToSection}
+              onCopySection={copySectionLink}
+            />
+          </main>
+
+          {!presentationMode && (
+            <footer className="w-full border-t border-[var(--border)] bg-[var(--surface)]/60">
+              <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[var(--fg-subtle)] sm:px-6">
+                <span>
+                  <strong className="text-[var(--fg-muted)]">AuronForge · Minerva</strong> · v
+                  {activeVersion.version} (
+                  {activeVersion.status === "published" ? "Publicado" : "Rascunho"}) ·{" "}
+                  {activeVersion.createdAt.slice(0, 10).split("-").reverse().join("/")}
+                </span>
+                {artifact.labels.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {artifact.labels.map((label) => (
+                      <span
+                        key={label}
+                        className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] text-[var(--fg-muted)]"
+                      >
+                        #{label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </footer>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
