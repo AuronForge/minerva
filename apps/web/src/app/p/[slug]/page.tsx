@@ -54,12 +54,12 @@ export default async function ProjectPortalPage({
     <div className="min-h-screen flex flex-col bg-[var(--bg)]">
       <Navbar user={user} />
       <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
-        <div className="border-b border-[var(--border)] pb-6">
+        <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 minerva-blueprint-subtle">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
             <FolderKanban className="h-3.5 w-3.5" />
             {detail.clientName ? `Portal · ${detail.clientName}` : "Projeto / Coleção"}
           </div>
-          <h1 className="mt-3 font-serif text-4xl sm:text-5xl text-[var(--fg)]">{detail.name}</h1>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-[-0.04em] text-[var(--fg)]">{detail.name}</h1>
           {detail.description && (
             <p className="mt-2 max-w-2xl text-sm sm:text-base text-[var(--fg-muted)]">
               {detail.description}
@@ -93,7 +93,7 @@ export default async function ProjectPortalPage({
                     {!art.publishedVersion ? " (Rascunho)" : ""}
                   </span>
                 </div>
-                <h2 className="mt-3 font-serif text-2xl text-[var(--fg)] group-hover:text-[var(--accent)]">
+                <h2 className="mt-3 text-xl font-bold tracking-[-0.03em] text-[var(--fg)] group-hover:text-[var(--accent)]">
                   {art.title}
                 </h2>
                 {art.description && (

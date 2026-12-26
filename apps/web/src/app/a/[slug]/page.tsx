@@ -97,8 +97,8 @@ export default async function ArtifactPage({
   if (detail.versions.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] px-4 text-center">
-        <MinervaLogo size={36} />
-        <h1 className="mt-4 font-serif text-3xl text-[var(--fg)]">{detail.title}</h1>
+        <MinervaLogo size={42} />
+        <h1 className="mt-4 text-2xl font-bold tracking-[-0.03em] text-[var(--fg)]">{detail.title}</h1>
         <p className="mt-2 max-w-md text-sm text-[var(--fg-muted)]">
           Este artefato ainda está em <strong>Rascunho</strong> e aguardando curadoria/aprovação antes de ficar visível.
         </p>

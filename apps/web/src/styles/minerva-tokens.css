@@ -1,0 +1,144 @@
+/* ==========================================================================
+   MINERVA by AuronForge — Design Tokens (CSS Custom Properties)
+   Direction: A — Prisma Editorial Tech
+   100% compatible with AuronForge institutional palette & Ultron Hub DNA
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. AuronForge Parent DNA (Base Palette — 100% compatible)
+     ------------------------------------------------------------------------ */
+  --ink: #101419;
+  --paper: #f5f6f8;
+  --gold: #ffc400;
+  --gold-hover: #ffda59;
+  --action: #006b95;
+  --action-hover: #075675;
+  --muted: #4b586a;
+  --border: #d8dee6;
+
+  /* ------------------------------------------------------------------------
+     2. Minerva Core Brand Palette (Prisma Editorial Tech)
+     ------------------------------------------------------------------------ */
+  --minerva-petrol-950: #082a3a;
+  --minerva-petrol-900: #0b3a50;
+  --minerva-petrol-800: #0f4c68;
+  --minerva-petrol-700: #006b95;
+
+  --minerva-cyan-50: #eaf8ff;
+  --minerva-cyan-200: #a9e4ff;
+  --minerva-cyan-300: #71d1f6;
+  --minerva-cyan-500: #00a6e2;
+
+  --minerva-gold-100: #fff6cc;
+  --minerva-gold-400: #ffda59;
+  --minerva-gold-500: #ffc400;
+  --minerva-gold-700: #9a7000;
+
+  /* Neutral Slate / Graphite Scale (shared with Ultron) */
+  --minerva-neutral-0: #ffffff;
+  --minerva-neutral-50: #f5f6f8;
+  --minerva-neutral-100: #ebeef3;
+  --minerva-neutral-200: #d8dee6;
+  --minerva-neutral-400: #8b98a8;
+  --minerva-neutral-500: #647286;
+  --minerva-neutral-600: #4b586a;
+  --minerva-neutral-700: #344152;
+  --minerva-neutral-800: #202c3b;
+  --minerva-neutral-900: #171e26;
+  --minerva-neutral-950: #101419;
+
+  /* ------------------------------------------------------------------------
+     3. Semantic Curation, Access & MCP States
+     ------------------------------------------------------------------------ */
+  /* Published / Approved (Curated & Live for viewers) */
+  --minerva-status-published: #10b981;
+  --minerva-status-published-soft: rgba(16, 185, 129, 0.14);
+
+  /* Draft / In Review (MCP or Editor awaiting approval) */
+  --minerva-status-draft: #f59e0b;
+  --minerva-status-draft-soft: rgba(245, 158, 11, 0.14);
+
+  /* Restricted / Protected (OTP Email/Domain Guard) */
+  --minerva-access-restricted: #0b3a50;
+  --minerva-access-restricted-dark: #71d1f6;
+  --minerva-access-restricted-soft: rgba(0, 166, 226, 0.14);
+
+  /* Unlisted / Link-only */
+  --minerva-access-unlisted: #647286;
+  --minerva-access-unlisted-soft: rgba(100, 114, 134, 0.14);
+
+  /* MCP Active / Live Sync / Deep-Link Anchor Highlight */
+  --minerva-mcp-active: #00a6e2;
+  --minerva-mcp-active-soft: rgba(0, 166, 226, 0.14);
+
+  /* Danger / Delete / Revoke */
+  --minerva-danger: #ef4444;
+  --minerva-danger-soft: rgba(239, 68, 68, 0.14);
+
+  /* ------------------------------------------------------------------------
+     4. Typography & Rhythm
+     ------------------------------------------------------------------------ */
+  --minerva-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --minerva-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --minerva-tracking-display: -0.045em;
+  --minerva-tracking-heading: -0.03em;
+  --minerva-tracking-eyebrow: 0.08em;
+
+  --minerva-radius-sm: 6px;
+  --minerva-radius-md: 10px;
+  --minerva-radius-lg: 14px;
+  --minerva-radius-pill: 9999px;
+
+  --minerva-grid-size: 44px;
+
+  /* ------------------------------------------------------------------------
+     5. Default Theme: Light Mode (Client-Facing Reading, Mobile & Proposals)
+     ------------------------------------------------------------------------ */
+  --minerva-bg: var(--minerva-neutral-50);
+  --minerva-surface: var(--minerva-neutral-0);
+  --minerva-surface-elevated: var(--minerva-neutral-100);
+  --minerva-text: var(--minerva-neutral-950);
+  --minerva-text-secondary: var(--minerva-neutral-600);
+  --minerva-text-muted: var(--minerva-neutral-500);
+  --minerva-border: var(--minerva-neutral-200);
+  --minerva-border-strong: var(--minerva-neutral-400);
+  --minerva-accent: var(--minerva-petrol-700);
+  --minerva-accent-hover: var(--action-hover);
+  --minerva-accent-soft: var(--minerva-cyan-50);
+  --minerva-brand-highlight: var(--minerva-gold-500);
+  --minerva-shadow-sm: 0 1px 2px rgba(16, 20, 25, 0.06);
+  --minerva-shadow-md: 0 8px 24px rgba(16, 20, 25, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   6. Dark Mode (Dashboard, Curadoria, Modo Apresentação & Night Reading)
+   -------------------------------------------------------------------------- */
+[data-theme="dark"],
+.dark {
+  --minerva-bg: var(--minerva-neutral-950);
+  --minerva-surface: var(--minerva-neutral-900);
+  --minerva-surface-elevated: var(--minerva-neutral-800);
+  --minerva-text: var(--minerva-neutral-50);
+  --minerva-text-secondary: #b8c2ce;
+  --minerva-text-muted: var(--minerva-neutral-400);
+  --minerva-border: var(--minerva-neutral-700);
+  --minerva-border-strong: var(--minerva-neutral-500);
+  --minerva-accent: var(--minerva-cyan-300);
+  --minerva-accent-hover: var(--minerva-cyan-200);
+  --minerva-accent-soft: rgba(0, 166, 226, 0.16);
+  --minerva-brand-highlight: var(--minerva-gold-500);
+  --minerva-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --minerva-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   7. Blueprint Grid Utility (AuronForge DNA — subtle background pattern)
+   -------------------------------------------------------------------------- */
+.minerva-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(113, 209, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(113, 209, 246, 0.06) 1px, transparent 1px);
+  background-size: var(--minerva-grid-size) var(--minerva-grid-size);
+}

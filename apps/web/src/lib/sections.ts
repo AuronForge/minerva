@@ -120,7 +120,7 @@ const SECTION_BRIDGE_SCRIPT = `<script data-minerva-bridge="true">(function(){
       if(target){
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         var prev = target.style.outline;
-        target.style.outline = '2px solid #b4691e';
+        target.style.outline = '2px solid #00A6E2';
         target.style.outlineOffset = '4px';
         setTimeout(function(){ target.style.outline = prev; }, 1400);
       }

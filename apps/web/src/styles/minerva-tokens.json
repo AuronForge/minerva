@@ -1,0 +1,77 @@
+{
+  "$schema": "https://design-tokens.org/schema.json",
+  "brand": {
+    "name": "Minerva",
+    "endorsement": "by AuronForge",
+    "ecosystem": "AuronForge AI Hub",
+    "direction": "Prisma Editorial Tech",
+    "siblingBrands": ["Ultron"]
+  },
+  "color": {
+    "parent": {
+      "ink": "#101419",
+      "paper": "#f5f6f8",
+      "gold": "#ffc400",
+      "goldHover": "#ffda59",
+      "action": "#006b95",
+      "muted": "#4b586a",
+      "border": "#d8dee6"
+    },
+    "minerva": {
+      "petrol950": "#082a3a",
+      "petrol900": "#0b3a50",
+      "petrol800": "#0f4c68",
+      "petrol700": "#006b95",
+      "cyan50": "#eaf8ff",
+      "cyan200": "#a9e4ff",
+      "cyan300": "#71d1f6",
+      "cyan500": "#00a6e2",
+      "gold100": "#fff6cc",
+      "gold400": "#ffda59",
+      "gold500": "#ffc400",
+      "gold700": "#9a7000"
+    },
+    "semantic": {
+      "published": "#10b981",
+      "draft": "#f59e0b",
+      "danger": "#ef4444",
+      "mcpActive": "#00a6e2",
+      "restricted": "#0b3a50",
+      "unlisted": "#647286",
+      "endorseGold": "#ffc400"
+    },
+    "light": {
+      "bg": "#f5f6f8",
+      "surface": "#ffffff",
+      "surfaceElevated": "#ebeef3",
+      "text": "#101419",
+      "textSecondary": "#4b586a",
+      "textMuted": "#647286",
+      "border": "#d8dee6",
+      "accent": "#006b95"
+    },
+    "dark": {
+      "bg": "#101419",
+      "surface": "#171e26",
+      "surfaceElevated": "#202c3b",
+      "text": "#f5f6f8",
+      "textSecondary": "#b8c2ce",
+      "textMuted": "#8b98a8",
+      "border": "#344152",
+      "accent": "#71d1f6"
+    }
+  },
+  "typography": {
+    "fontSans": "Inter, system-ui, sans-serif",
+    "fontMono": "JetBrains Mono, ui-monospace, monospace",
+    "trackingDisplay": "-0.045em",
+    "trackingHeading": "-0.03em",
+    "trackingEyebrow": "0.08em"
+  },
+  "radius": {
+    "sm": "6px",
+    "md": "10px",
+    "lg": "14px",
+    "pill": "9999px"
+  }
+}

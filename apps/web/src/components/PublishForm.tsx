@@ -78,25 +78,25 @@ const STARTER_HTML = `<main class="page">
 
 const STARTER_CSS = `* { box-sizing: border-box; }
 body {
-  margin: 0; font-family: "Segoe UI", system-ui, sans-serif;
-  background: #faf8f4; color: #1a1815; padding: 24px 16px;
+  margin: 0; font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  background: #f5f6f8; color: #101419; padding: 24px 16px;
 }
 .page { max-width: 720px; margin: 0 auto; display: grid; gap: 20px; }
 .card {
-  background: #fff; border: 1px solid #e6e0d4; border-radius: 18px;
-  padding: 28px; box-shadow: 0 12px 32px rgba(26,24,21,0.04);
+  background: #ffffff; border: 1px solid #d8dee6; border-radius: 14px;
+  padding: 28px; box-shadow: 0 8px 24px rgba(16,20,25,0.06);
 }
 .badge {
-  display: inline-block; font-size: 12px; font-weight: 600; color: #a65d1a;
-  background: #f7ebd9; padding: 4px 12px; border-radius: 999px;
+  display: inline-block; font-size: 12px; font-weight: 600; color: #006b95;
+  background: #eaf8ff; padding: 4px 12px; border-radius: 999px;
 }
-h1, h2 { font-family: Georgia, serif; margin: 12px 0 8px; }
-p { color: #625b50; line-height: 1.6; }
-input[type=range] { width: 100%; margin: 12px 0 20px; accent-color: #a65d1a; }
+h1, h2 { font-family: "Inter", system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; margin: 12px 0 8px; }
+p { color: #4b586a; line-height: 1.6; }
+input[type=range] { width: 100%; margin: 12px 0 20px; accent-color: #006b95; }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.metrics > div { background: #faf8f4; border: 1px solid #e6e0d4; border-radius: 12px; padding: 16px; }
-.metrics span { display: block; font-size: 12px; color: #625b50; margin-bottom: 6px; }
-.metrics strong { font-size: 26px; color: #1e3a5f; font-variant-numeric: tabular-nums; }`;
+.metrics > div { background: #f5f6f8; border: 1px solid #d8dee6; border-radius: 10px; padding: 16px; }
+.metrics span { display: block; font-size: 12px; color: #4b586a; margin-bottom: 6px; }
+.metrics strong { font-size: 26px; color: #0b3a50; font-variant-numeric: tabular-nums; }`;
 
 const STARTER_JS = `const slider = document.getElementById("rate");
 const rateVal = document.getElementById("rateVal");
@@ -323,14 +323,15 @@ export function PublishForm({
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border)] pb-6">
+      <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 minerva-blueprint-subtle flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">
+            <span className="inline-block h-2 w-2 rotate-45 bg-[var(--brand-gold)]" />
             {existingArtifact
               ? `Nova Versão SemVer · atual v${existingArtifact.latestVersion}`
               : "Publicador Web · SemVer & Curadoria"}
           </p>
-          <h1 className="mt-1 font-serif text-4xl text-[var(--fg)]">
+          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-[-0.04em] text-[var(--fg)]">
             {existingArtifact ? `Iterar "${existingArtifact.title}"` : "Publicar novo artefato"}
           </h1>
         </div>
@@ -388,7 +389,7 @@ export function PublishForm({
               </button>
               <Link
                 href={`/a/${result.artifact.slug}?v=${encodeURIComponent(result.version.version)}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
                 {result.version.status === "draft" ? "Revisar & Aprovar" : "Abrir artefato"}
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -531,7 +532,7 @@ export function PublishForm({
                 className="rounded-2xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-10 text-center hover:border-[var(--accent)]"
               >
                 <Upload className="mx-auto h-10 w-10 text-[var(--accent)]" />
-                <p className="mt-3 font-serif text-2xl text-[var(--fg)]">
+                <p className="mt-3 text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">
                   Arraste arquivos ou selecione uma pasta
                 </p>
                 <p className="mt-1 text-xs text-[var(--fg-muted)]">
@@ -561,7 +562,7 @@ export function PublishForm({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white cursor-pointer"
+                    className="rounded-[10px] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] cursor-pointer"
                   >
                     Selecionar arquivos
                   </button>
@@ -774,7 +775,7 @@ export function PublishForm({
           )}
 
           {isEditorOnly && (
-            <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--accent)]">
+            <p className="rounded-xl bg-[var(--draft-soft)] px-3 py-2 text-xs text-[var(--draft)]">
               Como <strong>Editor</strong>, a versão v{version} entra em <strong>Rascunho</strong> — você poderá revisá-la e aprovar a publicação em seguida.
             </p>
           )}
@@ -801,7 +802,7 @@ export function PublishForm({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
+            className="w-full rounded-[10px] bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
           >
             {submitting ? "Salvando..." : `Salvar versão v${version}`}
           </button>

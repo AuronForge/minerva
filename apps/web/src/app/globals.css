@@ -1,102 +1,152 @@
 @import "tailwindcss";
+@import "../styles/minerva-tokens.css";
+@import "../styles/minerva-tailwind.theme.css";
 
-@theme inline {
-  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, Cambria, serif;
-  --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
-  --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, ui-monospace, monospace;
-}
+/* ==========================================================================
+   MINERVA by AuronForge — Application Theme Mapping (Prisma Editorial Tech)
+   ========================================================================== */
 
 :root {
-  --bg: #faf8f4;
-  --bg-subtle: #f3efe8;
-  --surface: #ffffff;
-  --surface-hover: #fbfaf7;
-  --border: #e6e0d4;
-  --border-strong: #d4cbb9;
-  --fg: #1a1815;
-  --fg-muted: #665f54;
-  --fg-subtle: #8c8477;
-  --accent: #a65d1a;
-  --accent-hover: #8b4c13;
-  --accent-soft: #f7ebd9;
-  --indigo: #1e3a5f;
-  --indigo-soft: #e7eef6;
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
-  --success: #147047;
-  --success-soft: #ecfdf3;
-  --code-bg: #f4f0e8;
+  --bg: var(--minerva-bg);
+  --bg-subtle: var(--minerva-surface-elevated);
+  --surface: var(--minerva-surface);
+  --surface-hover: #f9fafc;
+  --border: var(--minerva-border);
+  --border-strong: var(--minerva-border-strong);
+  --fg: var(--minerva-text);
+  --fg-muted: var(--minerva-text-secondary);
+  --fg-subtle: var(--minerva-text-muted);
+
+  --accent: var(--minerva-accent);
+  --accent-hover: var(--minerva-accent-hover);
+  --accent-soft: var(--minerva-accent-soft);
+  --accent-fg: #ffffff;
+
+  --brand-gold: var(--minerva-gold-500);
+  --brand-gold-hover: var(--minerva-gold-400);
+  --brand-gold-soft: var(--minerva-gold-100);
+  --brand-gold-deep: var(--minerva-gold-700);
+
+  --indigo: var(--minerva-petrol-900);
+  --indigo-soft: var(--minerva-cyan-50);
+
+  --draft: var(--minerva-status-draft);
+  --draft-soft: var(--minerva-status-draft-soft);
+  --success: var(--minerva-status-published);
+  --success-soft: var(--minerva-status-published-soft);
+  --danger: var(--minerva-danger);
+  --danger-soft: var(--minerva-danger-soft);
+  --mcp: var(--minerva-mcp-active);
+  --mcp-soft: var(--minerva-mcp-active-soft);
+  --restricted: var(--minerva-access-restricted);
+  --restricted-soft: var(--minerva-access-restricted-soft);
+
+  --code-bg: var(--minerva-neutral-100);
 }
 
-.dark {
-  --bg: #0e1014;
-  --bg-subtle: #14171e;
-  --surface: #171b23;
-  --surface-hover: #1d222c;
-  --border: #252b37;
-  --border-strong: #353e4f;
-  --fg: #f3efe7;
-  --fg-muted: #a1a6b3;
-  --fg-subtle: #747b8c;
-  --accent: #e0a149;
-  --accent-hover: #ebb465;
-  --accent-soft: rgba(224, 161, 73, 0.14);
-  --indigo: #7ea8e0;
-  --indigo-soft: rgba(126, 168, 224, 0.14);
-  --danger: #f97066;
-  --danger-soft: rgba(249, 112, 102, 0.14);
-  --success: #47cd89;
-  --success-soft: rgba(71, 205, 137, 0.14);
-  --code-bg: #11141b;
+.dark,
+[data-theme="dark"] {
+  --bg: var(--minerva-bg);
+  --bg-subtle: var(--minerva-surface-elevated);
+  --surface: var(--minerva-surface);
+  --surface-hover: #1d2735;
+  --border: var(--minerva-border);
+  --border-strong: var(--minerva-border-strong);
+  --fg: var(--minerva-text);
+  --fg-muted: var(--minerva-text-secondary);
+  --fg-subtle: var(--minerva-text-muted);
+
+  --accent: var(--minerva-accent);
+  --accent-hover: var(--minerva-accent-hover);
+  --accent-soft: var(--minerva-accent-soft);
+  --accent-fg: var(--minerva-petrol-950);
+
+  --brand-gold: var(--minerva-gold-500);
+  --brand-gold-hover: var(--minerva-gold-400);
+  --brand-gold-soft: rgba(255, 196, 0, 0.14);
+  --brand-gold-deep: var(--minerva-gold-400);
+
+  --indigo: var(--minerva-cyan-300);
+  --indigo-soft: rgba(0, 166, 226, 0.16);
+
+  --draft: var(--minerva-status-draft);
+  --draft-soft: var(--minerva-status-draft-soft);
+  --success: var(--minerva-status-published);
+  --success-soft: var(--minerva-status-published-soft);
+  --danger: var(--minerva-danger);
+  --danger-soft: var(--minerva-danger-soft);
+  --mcp: var(--minerva-cyan-300);
+  --mcp-soft: var(--minerva-mcp-active-soft);
+  --restricted: var(--minerva-access-restricted-dark);
+  --restricted-soft: var(--minerva-access-restricted-soft);
+
+  --code-bg: #131921;
 }
 
 * {
   border-color: var(--border);
 }
 
-/* Editorial Markdown Prose */
+/* Blueprint grid tailored for Light & Dark */
+.minerva-blueprint-subtle {
+  background-image:
+    linear-gradient(to right, rgba(0, 107, 149, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 107, 149, 0.05) 1px, transparent 1px);
+  background-size: var(--minerva-grid-size) var(--minerva-grid-size);
+}
+
+.dark .minerva-blueprint-subtle {
+  background-image:
+    linear-gradient(to right, rgba(113, 209, 246, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(113, 209, 246, 0.055) 1px, transparent 1px);
+  background-size: var(--minerva-grid-size) var(--minerva-grid-size);
+}
+
+/* Prisma Editorial Tech Markdown Prose */
 .minerva-prose {
   color: var(--fg);
-  line-height: 1.78;
-  font-size: 1.03rem;
+  line-height: 1.76;
+  font-size: 1rem;
 }
 
 .minerva-prose h1,
 .minerva-prose h2,
 .minerva-prose h3,
 .minerva-prose h4 {
-  font-family: var(--font-serif);
+  font-family: var(--minerva-font-sans);
+  font-weight: 700;
   color: var(--fg);
-  letter-spacing: -0.01em;
   scroll-margin-top: 5rem;
 }
 
 .minerva-prose h1 {
-  font-size: 2.5rem;
+  font-size: 2.25rem;
   line-height: 1.15;
+  letter-spacing: var(--minerva-tracking-display);
   margin: 0 0 1.25rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
 .minerva-prose h2 {
-  font-size: 1.85rem;
+  font-size: 1.55rem;
   line-height: 1.25;
+  letter-spacing: var(--minerva-tracking-heading);
   margin: 2.25rem 0 0.9rem;
-  padding-bottom: 0.4rem;
+  padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--border);
 }
 
 .minerva-prose h3 {
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   line-height: 1.3;
+  letter-spacing: -0.02em;
   margin: 1.75rem 0 0.6rem;
 }
 
 .minerva-prose h4 {
-  font-family: var(--font-sans);
+  font-size: 1rem;
   font-weight: 600;
-  font-size: 1.05rem;
   margin: 1.4rem 0 0.5rem;
 }
 
@@ -140,9 +190,9 @@
 .minerva-prose blockquote {
   margin: 1.4rem 0;
   padding: 0.85rem 1.25rem;
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--brand-gold);
   background: var(--bg-subtle);
-  border-radius: 0 0.5rem 0.5rem 0;
+  border-radius: 0 var(--minerva-radius-md) var(--minerva-radius-md) 0;
   color: var(--fg-muted);
 }
 
@@ -158,7 +208,7 @@
 
 .minerva-prose img {
   max-width: 100%;
-  border-radius: 0.75rem;
+  border-radius: var(--minerva-radius-lg);
   border: 1px solid var(--border);
   margin: 1.25rem 0;
 }
@@ -167,7 +217,7 @@
   width: 100%;
   border-collapse: collapse;
   margin: 1.5rem 0;
-  font-size: 0.94rem;
+  font-size: 0.93rem;
   display: block;
   overflow-x: auto;
 }
@@ -189,83 +239,83 @@
 }
 
 .minerva-prose :not(pre) > code {
-  font-family: var(--font-mono);
-  font-size: 0.86em;
+  font-family: var(--minerva-font-mono);
+  font-size: 0.85em;
   background: var(--code-bg);
   border: 1px solid var(--border);
-  border-radius: 0.35rem;
+  border-radius: var(--minerva-radius-sm);
   padding: 0.14rem 0.4rem;
 }
 
-/* Highlight.js light/dark palette */
+/* Highlight.js Prisma Editorial Tech palette */
 .hljs {
   background: transparent !important;
   color: var(--fg);
 }
 .hljs-comment,
 .hljs-quote {
-  color: #7c7468;
+  color: #647286;
   font-style: italic;
 }
 .dark .hljs-comment,
 .dark .hljs-quote {
-  color: #7c8599;
+  color: #8b98a8;
 }
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-subst {
-  color: #9f3c2d;
-  font-weight: 500;
+  color: #0b3a50;
+  font-weight: 600;
 }
 .dark .hljs-keyword,
 .dark .hljs-selector-tag,
 .dark .hljs-subst {
-  color: #f08e7d;
+  color: #71d1f6;
 }
 .hljs-string,
 .hljs-doctag,
 .hljs-regexp {
-  color: #1c6b48;
+  color: #047857;
 }
 .dark .hljs-string,
 .dark .hljs-doctag,
 .dark .hljs-regexp {
-  color: #7ed4a4;
+  color: #34d399;
 }
 .hljs-title,
 .hljs-section,
 .hljs-selector-id,
 .hljs-function .hljs-title {
-  color: #1e4b85;
-  font-weight: 500;
+  color: #006b95;
+  font-weight: 600;
 }
 .dark .hljs-title,
 .dark .hljs-section,
 .dark .hljs-selector-id,
 .dark .hljs-function .hljs-title {
-  color: #82b4f5;
+  color: #00a6e2;
 }
 .hljs-number,
 .hljs-literal,
 .hljs-variable,
 .hljs-template-variable,
 .hljs-tag .hljs-attr {
-  color: #9e5814;
+  color: #9a7000;
 }
 .dark .hljs-number,
 .dark .hljs-literal,
 .dark .hljs-variable,
 .dark .hljs-template-variable,
 .dark .hljs-tag .hljs-attr {
-  color: #e6b062;
+  color: #ffc400;
 }
 .hljs-type,
 .hljs-built_in,
 .hljs-builtin-name {
-  color: #6b3c99;
+  color: #0f4c68;
 }
 .dark .hljs-type,
 .dark .hljs-built_in,
 .dark .hljs-builtin-name {
-  color: #c59cf2;
+  color: #a9e4ff;
 }

@@ -119,7 +119,7 @@ export function OtpGate({
         {currentUser ? <ShieldAlert className="h-6 w-6" /> : useApiKey ? <KeyRound className="h-6 w-6" /> : <Mail className="h-6 w-6" />}
       </div>
 
-      <h1 className="text-center font-serif text-3xl text-[var(--fg)]">{title}</h1>
+      <h1 className="text-center text-2xl font-bold tracking-[-0.03em] text-[var(--fg)]">{title}</h1>
 
       {currentUser ? (
         <div className="mt-4 space-y-4 text-center">
@@ -154,7 +154,7 @@ export function OtpGate({
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+            className="w-full rounded-[10px] bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
           >
             {loading ? "Entrando..." : "Entrar como Admin"}
           </button>
@@ -193,7 +193,7 @@ export function OtpGate({
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {loading ? "Enviando código..." : "Receber código de 6 dígitos"}
             <ArrowRight className="h-4 w-4" />
@@ -218,9 +218,9 @@ export function OtpGate({
           </p>
 
           {devCode && (
-            <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3.5 py-2.5 text-center text-xs">
+            <div className="rounded-xl border border-[var(--brand-gold)]/50 bg-[var(--brand-gold-soft)] px-3.5 py-2.5 text-center text-xs">
               <span className="text-[var(--fg-muted)]">Modo Dev (sem SMTP configurado): código </span>
-              <strong className="font-mono text-sm tracking-widest text-[var(--accent)]">{devCode}</strong>
+              <strong className="font-mono text-sm tracking-widest text-[var(--brand-gold-deep)]">{devCode}</strong>
             </div>
           )}
 
@@ -250,7 +250,7 @@ export function OtpGate({
           <button
             type="submit"
             disabled={loading || code.length !== 6}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {loading ? "Validando..." : "Confirmar acesso"}
             <ArrowRight className="h-4 w-4" />
@@ -276,13 +276,13 @@ export function OtpGate({
   if (!standalone) return card;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] minerva-blueprint-subtle">
       <div className="flex items-center justify-between px-6 py-4">
-        <div className="flex items-center gap-2">
-          <MinervaLogo size={24} />
+        <div className="flex items-center gap-2.5">
+          <MinervaLogo size={28} />
           <div className="flex flex-col">
-            <span className="font-serif text-lg leading-none">Minerva</span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">AuronForge</span>
+            <span className="text-lg font-bold tracking-[-0.04em] leading-none">Minerva</span>
+            <span className="text-[10px] font-medium text-[var(--fg-subtle)]">by AuronForge</span>
           </div>
         </div>
         <ThemeToggle compact />

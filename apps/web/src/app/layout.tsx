@@ -3,9 +3,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.MINERVA_BASE_URL || "http://localhost:3000"),
-  title: "Minerva — AuronForge · Publicação de Artefatos de IA",
+  title: "Minerva by AuronForge — Publicação de Artefatos de IA",
   description:
-    "Publique, renderize e compartilhe artefatos HTML/CSS/JS e Markdown gerados com IA, com MCP nativo para Claude, Gemini, Antigravity e ChatGPT.",
+    "Publique, faça curadoria SemVer e compartilhe dashboards interativos, análises, propostas comerciais e documentações geradas com IA.",
 };
 
 const themeInitScript = `

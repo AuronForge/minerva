@@ -184,7 +184,7 @@ export function ArtifactViewerClient({
         <Globe className="h-3 w-3 text-[var(--success)]" /> Público
       </span>
     ) : artifact.accessMode === "restricted" ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--accent)]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--restricted-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--restricted)]">
         <Lock className="h-3 w-3" /> Restrito
       </span>
     ) : (
@@ -197,10 +197,10 @@ export function ArtifactViewerClient({
     <div className="min-h-screen flex flex-col bg-[var(--bg)]">
       {/* Curation Draft Banner */}
       {!presentationMode && activeVersion.status === "draft" && (
-        <div className="border-b border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5">
+        <div className="border-b border-[var(--draft)]/35 bg-[var(--draft-soft)] px-4 py-2.5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-[var(--fg)]">
-              <span className="rounded-md bg-[var(--accent)] px-2 py-0.5 font-mono font-semibold text-white">
+              <span className="rounded-md bg-[var(--draft)] px-2 py-0.5 font-mono font-semibold text-[#101419]">
                 RASCUNHO · v{activeVersion.version}
               </span>
               <span>
@@ -213,7 +213,7 @@ export function ArtifactViewerClient({
                 type="button"
                 onClick={handleApprovePublish}
                 disabled={publishing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--success)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {publishing ? "Publicando..." : `Aprovar e Publicar v${activeVersion.version}`}
@@ -233,11 +233,13 @@ export function ArtifactViewerClient({
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <Link
                 href="/"
-                title="Voltar para Minerva · AuronForge"
+                title="Voltar para Minerva by AuronForge"
                 className="flex items-center gap-2 shrink-0 hover:opacity-80"
               >
-                <MinervaLogo size={24} />
-                <span className="hidden sm:inline font-serif text-lg text-[var(--fg)]">Minerva</span>
+                <MinervaLogo size={26} />
+                <span className="hidden sm:inline font-sans text-base font-bold tracking-[-0.04em] text-[var(--fg)]">
+                  Minerva
+                </span>
               </Link>
 
               {artifact.projectSlug && (
@@ -336,7 +338,7 @@ export function ArtifactViewerClient({
                 type="button"
                 onClick={copyShareLink}
                 title="Copiar link"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-2.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-2.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
               >
                 {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span className="hidden sm:inline">{copiedLink ? "Copiado" : "Link"}</span>
@@ -494,7 +496,7 @@ export function ArtifactViewerClient({
             type="button"
             onClick={() => setPresentationMode(false)}
             title="Sair do Modo Apresentação (Esc)"
-            className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
             <span>Sair</span>
@@ -556,7 +558,8 @@ export function ArtifactViewerClient({
             <footer className="w-full border-t border-[var(--border)] bg-[var(--surface)]/60">
               <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[var(--fg-subtle)] sm:px-6">
                 <span>
-                  <strong className="text-[var(--fg-muted)]">AuronForge · Minerva</strong> · v
+                  <strong className="text-[var(--fg-muted)]">Minerva</strong>{" "}
+                  <span className="text-[var(--fg-subtle)]">by AuronForge</span> · v
                   {activeVersion.version} (
                   {activeVersion.status === "published" ? "Publicado" : "Rascunho"}) ·{" "}
                   {activeVersion.createdAt.slice(0, 10).split("-").reverse().join("/")}
