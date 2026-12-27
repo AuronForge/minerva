@@ -94,6 +94,22 @@ export class MinervaApiClient {
     return this.request(`/api/artifacts/${encodeURIComponent(slug)}/content${qs}`);
   }
 
+  async listComments(
+    slug: string,
+    filter?: { version?: string; status?: "open" | "resolved" }
+  ): Promise<{
+    slug: string;
+    title: string;
+    total: number;
+    openCount: number;
+    comments: unknown[];
+  }> {
+    const params = new URLSearchParams({ mcp: "1" });
+    if (filter?.version) params.set("version", filter.version);
+    if (filter?.status) params.set("status", filter.status);
+    return this.request(`/api/artifacts/${encodeURIComponent(slug)}/comments?${params.toString()}`);
+  }
+
   async update(slug: string, patch: UpdateArtifactInput): Promise<PublicArtifactSummary> {
     return this.request(`/api/artifacts/${encodeURIComponent(slug)}`, {
       method: "PATCH",

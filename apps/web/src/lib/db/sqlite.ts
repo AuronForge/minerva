@@ -3,9 +3,11 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import {
   compareSemVer,
+  type ArtifactComment,
   type ArtifactRecord,
   type ArtifactSection,
   type ArtifactVersion,
+  type CommentStatus,
   type PermissionEntry,
   type PermissionRole,
   type ProjectRecord,
@@ -61,9 +63,28 @@ function mapProjectRow(row: Record<string, unknown>): ProjectRecord {
     name: String(row.name),
     description: row.description === null ? null : String(row.description),
     clientName: row.client_name === null ? null : String(row.client_name),
+    clientLogoUrl: row.client_logo_url === null || row.client_logo_url === undefined ? null : String(row.client_logo_url),
+    brandColor: row.brand_color === null || row.brand_color === undefined ? null : String(row.brand_color),
     ownerEmail: String(row.owner_email),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
+  };
+}
+
+function mapCommentRow(row: Record<string, unknown>): ArtifactComment {
+  return {
+    id: String(row.id),
+    artifactId: String(row.artifact_id),
+    version: String(row.version),
+    sectionId: row.section_id === null ? null : String(row.section_id),
+    sectionTitle: row.section_title === null ? null : String(row.section_title),
+    authorEmail: row.author_email === null ? null : String(row.author_email),
+    authorName: String(row.author_name),
+    body: String(row.body),
+    status: String(row.status) as CommentStatus,
+    resolvedByEmail: row.resolved_by_email === null ? null : String(row.resolved_by_email),
+    resolvedAt: row.resolved_at === null ? null : String(row.resolved_at),
+    createdAt: String(row.created_at),
   };
 }
 
@@ -163,6 +184,8 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         name TEXT NOT NULL,
         description TEXT,
         client_name TEXT,
+        client_logo_url TEXT,
+        brand_color TEXT,
         owner_email TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
@@ -229,12 +252,35 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         FOREIGN KEY (artifact_id) REFERENCES artifacts(id) ON DELETE CASCADE
       );
       CREATE INDEX IF NOT EXISTS idx_versions_artifact ON artifact_versions(artifact_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS artifact_comments (
+        id TEXT PRIMARY KEY,
+        artifact_id TEXT NOT NULL,
+        version TEXT NOT NULL,
+        section_id TEXT,
+        section_title TEXT,
+        author_email TEXT,
+        author_name TEXT NOT NULL,
+        body TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        resolved_by_email TEXT,
+        resolved_at TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (artifact_id) REFERENCES artifacts(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_comments_artifact ON artifact_comments(artifact_id, created_at DESC);
     `);
 
-    // Safe migration for existing SQLite databases created before quality_json
-    const cols = this.db.prepare("PRAGMA table_info(artifact_versions)").all();
-    if (!cols.some((c) => String(c.name) === "quality_json")) {
+    // Safe migrations for existing SQLite databases
+    const verCols = this.db.prepare("PRAGMA table_info(artifact_versions)").all();
+    if (!verCols.some((c) => String(c.name) === "quality_json")) {
       this.db.exec("ALTER TABLE artifact_versions ADD COLUMN quality_json TEXT");
+    }
+    const projCols = this.db.prepare("PRAGMA table_info(projects)").all();
+    if (!projCols.some((c) => String(c.name) === "client_logo_url")) {
+      this.db.exec("ALTER TABLE projects ADD COLUMN client_logo_url TEXT");
+    }
+    if (!projCols.some((c) => String(c.name) === "brand_color")) {
+      this.db.exec("ALTER TABLE projects ADD COLUMN brand_color TEXT");
     }
   }
 
@@ -302,7 +348,7 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
   async createProject(record: ProjectRecord): Promise<ProjectRecord> {
     this.conn()
       .prepare(
-        "INSERT INTO projects (id, slug, name, description, client_name, owner_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO projects (id, slug, name, description, client_name, client_logo_url, brand_color, owner_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       )
       .run(
         record.id,
@@ -310,6 +356,8 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         record.name,
         record.description,
         record.clientName,
+        record.clientLogoUrl,
+        record.brandColor,
         record.ownerEmail.toLowerCase(),
         record.createdAt,
         record.updatedAt
@@ -346,6 +394,14 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
     if (patch.clientName !== undefined) {
       sets.push("client_name = ?");
       params.push(patch.clientName);
+    }
+    if (patch.clientLogoUrl !== undefined) {
+      sets.push("client_logo_url = ?");
+      params.push(patch.clientLogoUrl);
+    }
+    if (patch.brandColor !== undefined) {
+      sets.push("brand_color = ?");
+      params.push(patch.brandColor);
     }
     params.push(slug);
     const res = this.conn().prepare(`UPDATE projects SET ${sets.join(", ")} WHERE slug = ?`).run(...params);
@@ -595,5 +651,77 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
       .run(publishedByEmail.toLowerCase(), publishedAt, artifactId, version);
     if (res.changes === 0) return null;
     return this.getVersion(artifactId, version);
+  }
+
+  async listComments(
+    artifactId: string,
+    filter?: { version?: string; status?: CommentStatus; sectionId?: string }
+  ): Promise<ArtifactComment[]> {
+    const where: string[] = ["artifact_id = ?"];
+    const params: unknown[] = [artifactId];
+    if (filter?.version) {
+      where.push("version = ?");
+      params.push(filter.version);
+    }
+    if (filter?.status) {
+      where.push("status = ?");
+      params.push(filter.status);
+    }
+    if (filter?.sectionId) {
+      where.push("section_id = ?");
+      params.push(filter.sectionId);
+    }
+    const rows = this.conn()
+      .prepare(`SELECT * FROM artifact_comments WHERE ${where.join(" AND ")} ORDER BY created_at DESC`)
+      .all(...params);
+    return rows.map(mapCommentRow);
+  }
+
+  async getCommentById(commentId: string): Promise<ArtifactComment | null> {
+    const row = this.conn().prepare("SELECT * FROM artifact_comments WHERE id = ?").get(commentId);
+    return row ? mapCommentRow(row) : null;
+  }
+
+  async createComment(comment: ArtifactComment): Promise<ArtifactComment> {
+    this.conn()
+      .prepare(
+        `INSERT INTO artifact_comments (
+          id, artifact_id, version, section_id, section_title, author_email, author_name,
+          body, status, resolved_by_email, resolved_at, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        comment.id,
+        comment.artifactId,
+        comment.version,
+        comment.sectionId,
+        comment.sectionTitle,
+        comment.authorEmail ? comment.authorEmail.toLowerCase() : null,
+        comment.authorName,
+        comment.body,
+        comment.status,
+        comment.resolvedByEmail ? comment.resolvedByEmail.toLowerCase() : null,
+        comment.resolvedAt,
+        comment.createdAt
+      );
+    return comment;
+  }
+
+  async updateCommentStatus(
+    commentId: string,
+    status: CommentStatus,
+    resolvedByEmail: string | null,
+    resolvedAt: string | null
+  ): Promise<ArtifactComment | null> {
+    const res = this.conn()
+      .prepare("UPDATE artifact_comments SET status = ?, resolved_by_email = ?, resolved_at = ? WHERE id = ?")
+      .run(status, resolvedByEmail ? resolvedByEmail.toLowerCase() : null, resolvedAt, commentId);
+    if (res.changes === 0) return null;
+    return this.getCommentById(commentId);
+  }
+
+  async deleteComment(commentId: string): Promise<boolean> {
+    const res = this.conn().prepare("DELETE FROM artifact_comments WHERE id = ?").run(commentId);
+    return res.changes > 0;
   }
 }

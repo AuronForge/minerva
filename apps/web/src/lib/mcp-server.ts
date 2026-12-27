@@ -13,6 +13,7 @@ import {
   readArtifactContentForMcp,
   updateArtifactMetadata,
 } from "./artifacts";
+import { readArtifactCommentsForMcp } from "./comments";
 import { listProjectsForUser } from "./projects";
 
 const fileSchema = z.object({
@@ -220,6 +221,29 @@ export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): Mc
         return {
           isError: true,
           content: [{ type: "text", text: err instanceof Error ? err.message : "Leitura não permitida." }],
+        };
+      }
+    }
+  );
+
+  server.tool(
+    "minerva_list_comments",
+    "Read comments and meeting annotations left on a Minerva artifact (grouped with sectionId and status). Strictly OPT-IN: only succeeds if 'Permitir leitura via MCP' (allowMcpRead) is enabled on that artifact.",
+    {
+      slug: z.string().min(1),
+      version: z.string().optional().describe("Optional SemVer version filter"),
+      status: z.enum(["open", "resolved"]).optional().describe("Filter by comment status ('open' recommended for post-meeting revisions)"),
+    },
+    async ({ slug, version, status }) => {
+      try {
+        const data = await readArtifactCommentsForMcp(slug, actor, { version, status });
+        return {
+          content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+        };
+      } catch (err) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: err instanceof Error ? err.message : "Leitura de comentários não permitida." }],
         };
       }
     }

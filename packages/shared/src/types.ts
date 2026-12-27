@@ -97,12 +97,31 @@ export interface PermissionEntry {
   createdAt: string;
 }
 
+export type CommentStatus = "open" | "resolved";
+
+export interface ArtifactComment {
+  id: string;
+  artifactId: string;
+  version: string;
+  sectionId: string | null;
+  sectionTitle: string | null;
+  authorEmail: string | null;
+  authorName: string;
+  body: string;
+  status: CommentStatus;
+  resolvedByEmail: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
 export interface ProjectRecord {
   id: string;
   slug: string;
   name: string;
   description: string | null;
   clientName: string | null;
+  clientLogoUrl: string | null;
+  brandColor: string | null;
   ownerEmail: string;
   createdAt: string;
   updatedAt: string;
@@ -159,6 +178,9 @@ export interface PublicArtifactSummary {
   projectId: string | null;
   projectSlug?: string | null;
   projectName?: string | null;
+  projectClientName?: string | null;
+  projectClientLogoUrl?: string | null;
+  projectBrandColor?: string | null;
   ownerEmail: string;
   slug: string;
   title: string;

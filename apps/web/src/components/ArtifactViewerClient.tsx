@@ -1,6 +1,6 @@
 "use client";
 
-import type { AccessRole, ArtifactVersion, PublicArtifactSummary } from "@minerva/shared";
+import type { AccessRole, ArtifactVersion, PublicArtifactSummary, SessionUser } from "@minerva/shared";
 import {
   AlertTriangle,
   Check,
@@ -18,9 +18,11 @@ import {
   Link2,
   ListTree,
   Lock,
+  MessageSquare,
   MonitorPlay,
   Network,
   Plus,
+  Printer,
   ShieldAlert,
   ShieldCheck,
   Table2,
@@ -29,6 +31,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CommentsDrawer } from "./CommentsDrawer";
 import { DataTableViewer } from "./DataTableViewer";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { MermaidCanvasViewer } from "./MermaidCanvasViewer";
@@ -40,6 +43,7 @@ interface ArtifactViewerClientProps {
   artifact: PublicArtifactSummary;
   versions: ArtifactVersion[];
   activeVersion: ArtifactVersion;
+  user: SessionUser | null;
   role: AccessRole;
   canPublish: boolean;
   iframeSrc?: string;
@@ -52,6 +56,7 @@ export function ArtifactViewerClient({
   artifact,
   versions,
   activeVersion,
+  user,
   role,
   canPublish,
   iframeSrc,
@@ -80,11 +85,31 @@ export function ArtifactViewerClient({
   const [slideDeckActive, setSlideDeckActive] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentTargetSection, setCommentTargetSection] = useState<string | null>(null);
+  const [openCommentsCount, setOpenCommentsCount] = useState<number>(0);
   const [qualityOpen, setQualityOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(sections[0]?.id ?? null);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/artifacts/${encodeURIComponent(artifact.slug)}/comments?status=open`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { openCount?: number } | null) => {
+        if (data && typeof data.openCount === "number") setOpenCommentsCount(data.openCount);
+      })
+      .catch(() => {});
+  }, [artifact.slug]);
+
+  function handleExportPdf() {
+    if (artifact.type === "html") {
+      iframeRef.current?.contentWindow?.postMessage({ type: "minerva:print" }, "*");
+    } else {
+      window.print();
+    }
+  }
 
   const navigateToSection = useCallback(
     (sectionId: string) => {
@@ -239,9 +264,14 @@ export function ArtifactViewerClient({
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)]">
+      {/* Co-branding Accent Stripe (US-22) */}
+      {!presentationMode && artifact.projectBrandColor && (
+        <div className="no-print h-1 w-full" style={{ backgroundColor: artifact.projectBrandColor }} />
+      )}
+
       {/* Curation Draft Banner */}
       {!presentationMode && activeVersion.status === "draft" && (
-        <div className="border-b border-[var(--draft)]/35 bg-[var(--draft-soft)] px-4 py-2.5">
+        <div className="no-print border-b border-[var(--draft)]/35 bg-[var(--draft-soft)] px-4 py-2.5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-[var(--fg)]">
               <span className="rounded-md bg-[var(--draft)] px-2 py-0.5 font-mono font-semibold text-[#101419]">
@@ -350,6 +380,20 @@ export function ArtifactViewerClient({
                 </span>
               </Link>
 
+              {(artifact.projectClientLogoUrl || artifact.projectClientName) && (
+                <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--fg)] shrink-0">
+                  {artifact.projectClientLogoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={artifact.projectClientLogoUrl}
+                      alt={artifact.projectClientName || "Cliente"}
+                      className="h-4 w-4 rounded-xs object-contain"
+                    />
+                  )}
+                  <span>{artifact.projectClientName}</span>
+                </div>
+              )}
+
               {artifact.projectSlug && (
                 <>
                   <span className="hidden md:inline text-[var(--border-strong)]">/</span>
@@ -414,6 +458,40 @@ export function ArtifactViewerClient({
                   <span className="hidden lg:inline">Diff</span>
                 </button>
               )}
+
+              {/* Comments Drawer Button (Priority #3 — US-19) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCommentTargetSection(null);
+                  setCommentsOpen(true);
+                }}
+                title="Comentários e anotações para reunião"
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  commentsOpen
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
+                }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span className="hidden md:inline">Comentários</span>
+                {openCommentsCount > 0 && (
+                  <span className="rounded-full bg-[var(--draft-soft)] px-1.5 py-0.2 font-mono text-[10px] font-bold text-[var(--draft)]">
+                    {openCommentsCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Executive PDF Export Button (Priority #4 — US-20) */}
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                title="Exportar para PDF / Imprimir limpo"
+                className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+              >
+                <Printer className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+                <span className="hidden xl:inline">PDF</span>
+              </button>
 
               {/* Presentation Mode Button (Priority #2) */}
               <button
@@ -539,6 +617,18 @@ export function ArtifactViewerClient({
                       style={{ paddingLeft: `${Math.max(0, s.level - 1) * 10}px` }}
                     >
                       {s.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSectionsOpen(false);
+                        setCommentTargetSection(s.id);
+                        setCommentsOpen(true);
+                      }}
+                      title={`Comentar na seção "${s.title}"`}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer shrink-0"
+                    >
+                      <MessageSquare className="h-3 w-3" />
                     </button>
                     <button
                       type="button"
@@ -711,6 +801,26 @@ export function ArtifactViewerClient({
               presentationMode ? "py-12 sm:py-16 pb-24" : "py-8 sm:py-12"
             }`}
           >
+            {/* Print-Only Executive Header (US-20 & US-22) */}
+            <div className="print-only mb-6 pb-4 border-b border-[#d8dee6]">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "10pt", color: "#4b586a" }}>
+                <span>
+                  <strong>Minerva</strong> by AuronForge
+                  {artifact.projectClientName ? ` × ${artifact.projectClientName}` : ""}
+                </span>
+                <span>
+                  v{activeVersion.version} · {activeVersion.createdAt.slice(0, 10).split("-").reverse().join("/")}
+                </span>
+              </div>
+              <div style={{ fontSize: "20pt", fontWeight: 700, marginTop: "6px", color: "#101419" }}>
+                {artifact.title}
+              </div>
+              {artifact.description && (
+                <div style={{ fontSize: "10.5pt", color: "#4b586a", marginTop: "4px" }}>
+                  {artifact.description}
+                </div>
+              )}
+            </div>
             {artifact.description && !presentationMode && (
               <div
                 className={`mx-auto mb-8 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-sm text-[var(--fg-muted)] ${
@@ -785,6 +895,23 @@ export function ArtifactViewerClient({
           }
           initialTo={activeVersion.version}
           onClose={() => setDiffOpen(false)}
+        />
+      )}
+
+      {commentsOpen && (
+        <CommentsDrawer
+          slug={artifact.slug}
+          activeVersion={activeVersion.version}
+          sections={sections}
+          initialSectionId={commentTargetSection}
+          user={user}
+          role={role}
+          onSelectSection={(secId) => {
+            setCommentsOpen(false);
+            navigateToSection(secId);
+          }}
+          onOpenCountChange={setOpenCommentsCount}
+          onClose={() => setCommentsOpen(false)}
         />
       )}
     </div>

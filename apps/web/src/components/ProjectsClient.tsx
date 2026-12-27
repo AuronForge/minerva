@@ -27,6 +27,8 @@ export function ProjectsClient({
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [clientName, setClientName] = useState("");
+  const [clientLogoUrl, setClientLogoUrl] = useState("");
+  const [brandColor, setBrandColor] = useState("#006B95");
   const [description, setDescription] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -50,6 +52,8 @@ export function ProjectsClient({
         body: JSON.stringify({
           name: name.trim(),
           clientName: clientName.trim() || undefined,
+          clientLogoUrl: clientLogoUrl.trim() || undefined,
+          brandColor: brandColor.trim() || undefined,
           description: description.trim() || undefined,
         }),
       });
@@ -61,6 +65,8 @@ export function ProjectsClient({
       setProjects((prev) => [data, ...prev]);
       setName("");
       setClientName("");
+      setClientLogoUrl("");
+      setBrandColor("#006B95");
       setDescription("");
       setShowCreate(false);
     } catch {
@@ -187,6 +193,41 @@ export function ProjectsClient({
               />
             </div>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+                Logo do cliente — Co-branding (URL opcional)
+              </label>
+              <input
+                type="url"
+                value={clientLogoUrl}
+                onChange={(e) => setClientLogoUrl(e.target.value)}
+                placeholder="https://cliente.com/logo.png"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+                Cor de destaque (Co-branding)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={/^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#006B95"}
+                  onChange={(e) => setBrandColor(e.target.value)}
+                  className="h-9 w-12 rounded-lg border border-[var(--border)] bg-transparent cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={brandColor}
+                  onChange={(e) => setBrandColor(e.target.value)}
+                  placeholder="#006B95"
+                  className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)]"
+                />
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">Descrição</label>
             <textarea

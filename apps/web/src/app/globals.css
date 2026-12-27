@@ -319,3 +319,63 @@
 .dark .hljs-builtin-name {
   color: #a9e4ff;
 }
+
+/* ==========================================================================
+   Executive PDF Export (@media print — US-20)
+   ========================================================================== */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm 14mm 16mm 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #101419 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  header,
+  aside {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .minerva-prose {
+    max-width: 100% !important;
+    color: #101419 !important;
+    font-size: 11pt !important;
+  }
+
+  .minerva-prose h1,
+  .minerva-prose h2,
+  .minerva-prose h3 {
+    color: #101419 !important;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .minerva-prose pre,
+  .minerva-prose blockquote,
+  .minerva-prose table,
+  .minerva-prose img,
+  .minerva-prose svg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

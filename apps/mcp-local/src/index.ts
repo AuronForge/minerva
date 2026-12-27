@@ -354,6 +354,27 @@ server.tool(
 );
 
 server.tool(
+  "minerva_list_comments",
+  "Read comments and meeting annotations left on a Minerva artifact (strictly opt-in: only succeeds if allowMcpRead is enabled on that artifact).",
+  {
+    slug: z.string().min(1),
+    version: z.string().optional(),
+    status: z.enum(["open", "resolved"]).optional(),
+  },
+  async ({ slug, version, status }) => {
+    try {
+      const res = await getClient().listComments(slug, { version, status });
+      return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: err instanceof Error ? err.message : "Leitura de comentários não permitida." }],
+      };
+    }
+  }
+);
+
+server.tool(
   "minerva_update_artifact",
   "Update metadata, projectSlug, accessMode, or labels for an existing Minerva artifact.",
   {

@@ -134,6 +134,7 @@ export default async function ArtifactPage({
         artifact={detail}
         versions={detail.versions}
         activeVersion={activeVersion}
+        user={user}
         role={role}
         canPublish={canPub}
         iframeSrc={rawEntryUrl}
@@ -150,6 +151,7 @@ export default async function ArtifactPage({
       artifact={detail}
       versions={detail.versions}
       activeVersion={activeVersion}
+      user={user}
       role={role}
       canPublish={canPub}
       markdownContent={detail.type === "markdown" ? textContent || "# Conteúdo indisponível" : undefined}

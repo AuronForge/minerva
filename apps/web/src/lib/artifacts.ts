@@ -30,6 +30,7 @@ import {
 import { resolveHighestPermissionRole } from "./auth";
 import { getConfig } from "./config";
 import { getDb } from "./db";
+import { sendPermissionInviteEmail, sendVersionPublishedEmail } from "./email";
 import { analyzeArtifactQuality } from "./quality";
 import { extractHtmlSections, extractMarkdownSections } from "./sections";
 import { deleteArtifactStorage, readVersionFile, saveVersionFiles, type PreparedFile } from "./storage";
@@ -40,6 +41,9 @@ export function toPublicSummary(
     baseUrl?: string;
     projectSlug?: string | null;
     projectName?: string | null;
+    projectClientName?: string | null;
+    projectClientLogoUrl?: string | null;
+    projectBrandColor?: string | null;
     myRole?: AccessRole | null;
   } = {}
 ): PublicArtifactSummary {
@@ -53,6 +57,9 @@ export function toPublicSummary(
     projectId: record.projectId,
     projectSlug: options.projectSlug ?? null,
     projectName: options.projectName ?? null,
+    projectClientName: options.projectClientName ?? null,
+    projectClientLogoUrl: options.projectClientLogoUrl ?? null,
+    projectBrandColor: options.projectBrandColor ?? null,
     ownerEmail: record.ownerEmail,
     slug: record.slug,
     title: record.title,
@@ -511,11 +518,31 @@ export async function approveAndPublishVersion(
   if (!updated) throw new Error("Falha ao atualizar versão publicada do artefato.");
 
   const proj = updated.projectId ? await db.getProjectById(updated.projectId) : null;
+  const directPerms = await db.listArtifactPermissions(updated.id);
+  const projPerms = updated.projectId ? await db.listProjectPermissions(updated.projectId) : [];
+  const baseUrl = (baseUrlOverride || getConfig().baseUrl).replace(/\/+$/, "");
+
+  await sendVersionPublishedEmail({
+    recipients: [
+      updated.ownerEmail,
+      ...directPerms.map((p) => p.emailOrDomain),
+      ...projPerms.map((p) => p.emailOrDomain),
+    ],
+    artifactTitle: updated.title,
+    artifactUrl: `${baseUrl}/a/${updated.slug}?v=${versionStr}`,
+    version: versionStr,
+    changelog: publishedVer.changelog,
+    publishedBy: actor.email,
+  });
+
   return {
     artifact: toPublicSummary(updated, {
       baseUrl: baseUrlOverride,
       projectSlug: proj?.slug ?? null,
       projectName: proj?.name ?? null,
+      projectClientName: proj?.clientName ?? null,
+      projectClientLogoUrl: proj?.clientLogoUrl ?? null,
+      projectBrandColor: proj?.brandColor ?? null,
       myRole: role,
     }),
     version: publishedVer,
@@ -579,6 +606,9 @@ export async function listArtifactsForUser(
         baseUrl: options.baseUrl,
         projectSlug: proj?.slug ?? null,
         projectName: proj?.name ?? null,
+        projectClientName: proj?.clientName ?? null,
+        projectClientLogoUrl: proj?.clientLogoUrl ?? null,
+        projectBrandColor: proj?.brandColor ?? null,
         myRole: role,
       })
     );
@@ -624,6 +654,9 @@ export async function getArtifactDetailForUser(
         baseUrl: baseUrlOverride,
         projectSlug: proj?.slug ?? null,
         projectName: proj?.name ?? null,
+        projectClientName: proj?.clientName ?? null,
+        projectClientLogoUrl: proj?.clientLogoUrl ?? null,
+        projectBrandColor: proj?.brandColor ?? null,
         myRole: role,
       }),
       versions: visibleVersions,
@@ -714,12 +747,23 @@ export async function grantArtifactPermission(
     throw new Error("Apenas o dono do artefato pode conceder permissões.");
   }
   const input = grantPermissionSchema.parse(rawInput);
-  return db.upsertArtifactPermission(existing.id, {
+  const entry = await db.upsertArtifactPermission(existing.id, {
     id: crypto.randomUUID(),
     emailOrDomain: input.emailOrDomain,
     role: input.role,
     createdAt: new Date().toISOString(),
   });
+
+  await sendPermissionInviteEmail({
+    toEmail: entry.emailOrDomain,
+    targetTitle: existing.title,
+    targetKind: "artefato",
+    targetUrl: `${getConfig().baseUrl}/a/${existing.slug}`,
+    role: entry.role,
+    invitedBy: actor.email,
+  });
+
+  return entry;
 }
 
 export async function revokeArtifactPermission(

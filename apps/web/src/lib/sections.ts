@@ -115,6 +115,10 @@ const SECTION_BRIDGE_SCRIPT = `<script data-minerva-bridge="true">(function(){
   window.addEventListener('message', function(ev){
     var d = ev.data;
     if(!d || typeof d !== 'object') return;
+    if(d.type === 'minerva:print'){
+      window.print();
+      return;
+    }
     if(d.type === 'minerva:scrollTo' && d.sectionId){
       var target = findTarget(d.sectionId);
       if(target){
