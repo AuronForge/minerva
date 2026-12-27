@@ -122,6 +122,7 @@ export interface ProjectRecord {
   clientName: string | null;
   clientLogoUrl: string | null;
   brandColor: string | null;
+  customDomain: string | null;
   ownerEmail: string;
   createdAt: string;
   updatedAt: string;
@@ -130,6 +131,7 @@ export interface ProjectRecord {
 export interface ProjectSummary extends ProjectRecord {
   artifactCount: number;
   url: string;
+  subdomainUrl?: string | null;
 }
 
 export interface ProjectDetail extends ProjectSummary {
@@ -181,6 +183,7 @@ export interface PublicArtifactSummary {
   projectClientName?: string | null;
   projectClientLogoUrl?: string | null;
   projectBrandColor?: string | null;
+  projectCustomDomain?: string | null;
   ownerEmail: string;
   slug: string;
   title: string;
@@ -196,6 +199,7 @@ export interface PublicArtifactSummary {
   createdAt: string;
   updatedAt: string;
   url: string;
+  subdomainUrl?: string | null;
   myRole?: AccessRole | null;
 }
 
@@ -212,4 +216,149 @@ export interface PublishArtifactResult {
   versionUrl: string;
   dashboardUrl: string;
   isNewVersion: boolean;
+}
+
+// --- V2: Analytics de leitura e engajamento por seção (US-26) ---
+export type AnalyticsEventType = "view" | "section_view" | "presentation_start" | "pdf_export";
+export type AnalyticsDeviceType = "desktop" | "tablet" | "mobile";
+
+export interface ArtifactAnalyticsEvent {
+  id: string;
+  artifactId: string;
+  version: string;
+  eventType: AnalyticsEventType;
+  sectionId: string | null;
+  sectionTitle: string | null;
+  viewerEmail: string | null;
+  viewerFingerprint: string | null;
+  durationMs: number;
+  deviceType: AnalyticsDeviceType;
+  createdAt: string;
+}
+
+export interface SectionEngagementStat {
+  sectionId: string;
+  sectionTitle: string;
+  views: number;
+  uniqueReaders: number;
+  avgDwellSeconds: number;
+}
+
+export interface ReaderEngagementStat {
+  email: string;
+  views: number;
+  lastViewedAt: string;
+  lastVersion: string;
+  sectionsViewed: number;
+  deviceType: AnalyticsDeviceType;
+  readLatestVersion: boolean;
+}
+
+export interface AuthorizedRecipientStatus {
+  emailOrDomain: string;
+  role: PermissionRole;
+  source: "artifact" | "project";
+  hasRead: boolean;
+  lastViewedAt: string | null;
+  views: number;
+}
+
+export interface DailyViewPoint {
+  date: string;
+  views: number;
+}
+
+export interface ArtifactAnalyticsSummary {
+  slug: string;
+  title: string;
+  latestVersion: string;
+  publishedVersion: string | null;
+  windowDays: number;
+  totals: {
+    views: number;
+    uniqueReaders: number;
+    identifiedReaders: number;
+    presentationStarts: number;
+    pdfExports: number;
+    avgDurationSeconds: number;
+  };
+  devices: Record<AnalyticsDeviceType, number>;
+  sections: SectionEngagementStat[];
+  readers: ReaderEngagementStat[];
+  recipients: AuthorizedRecipientStatus[];
+  dailyViews: DailyViewPoint[];
+}
+
+// --- V2: Galeria de Templates AuronForge (US-27) ---
+export type ArtifactTemplateCategory = "comercial" | "executivo" | "analise" | "engenharia";
+
+export interface ArtifactTemplateSummary {
+  id: string;
+  name: string;
+  category: ArtifactTemplateCategory;
+  type: ArtifactType;
+  description: string;
+  audience: string;
+  highlights: string[];
+  defaultLabels: string[];
+  sectionPreview: string[];
+  estimatedReadMinutes: number;
+}
+
+export interface ArtifactTemplateDefinition extends ArtifactTemplateSummary {
+  entryFile: string;
+  renderContent: (vars: {
+    title: string;
+    clientName: string;
+    authorName: string;
+    dateLabel: string;
+  }) => string;
+}
+
+// --- V2: SSO Unificado do Hub AuronForge & Escala (US-25 / US-28) ---
+export type StorageDriverKind = "local" | "s3";
+
+export interface HubModuleEntry {
+  id: string;
+  name: string;
+  tagline: string;
+  url: string | null;
+  status: "active" | "coming_soon";
+  ssoEnabled: boolean;
+}
+
+export interface HubManifest {
+  hub: "AuronForge";
+  module: {
+    id: "minerva";
+    name: "Minerva";
+    version: string;
+    baseUrl: string;
+  };
+  sso: {
+    cookieName: string;
+    cookieDomain: string | null;
+    identityEndpoint: string;
+    handoffEndpoint: string;
+    oauthProviders: Array<"google" | "microsoft">;
+    otpFallback: true;
+  };
+  capabilities: {
+    mcpRemoteEndpoint: string;
+    storageDriver: StorageDriverKind;
+    s3Configured: boolean;
+    subdomainsEnabled: boolean;
+    baseDomain: string | null;
+    templatesCount: number;
+    analyticsEnabled: true;
+  };
+  modules: HubModuleEntry[];
+}
+
+export interface HubIdentityResponse {
+  authenticated: boolean;
+  hub: "AuronForge";
+  module: "minerva";
+  user: SessionUser | null;
+  cookieDomain: string | null;
 }

@@ -86,7 +86,7 @@ const fileInputSchema = z.object({
 
 const server = new McpServer({
   name: "minerva-local-auronforge",
-  version: "0.2.0",
+  version: "2.0.0",
 });
 
 // Resource: AuronForge Authoring Guidelines (US-18)
@@ -369,6 +369,66 @@ server.tool(
       return {
         isError: true,
         content: [{ type: "text", text: err instanceof Error ? err.message : "Leitura de comentários não permitida." }],
+      };
+    }
+  }
+);
+
+server.tool(
+  "minerva_list_templates",
+  "List official AuronForge artifact templates ready for instantiation in Minerva.",
+  {},
+  async () => {
+    const res = await getClient().listTemplates();
+    return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
+  }
+);
+
+server.tool(
+  "minerva_create_from_template",
+  "Create a new Draft (Rascunho v1.0.0) artifact in Minerva from an official AuronForge template.",
+  {
+    templateId: z.enum(["proposta-comercial", "dashboard-executivo", "analise-executiva", "rfc-tecnica"]),
+    title: z.string().min(1).max(160),
+    description: z.string().max(1000).optional(),
+    clientName: z.string().max(120).optional(),
+    projectSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+    accessMode: z.enum(["public", "unlisted", "restricted"]).optional().default("unlisted"),
+    labels: z.array(z.string()).optional(),
+  },
+  async ({ templateId, ...rest }) => {
+    const res = await getClient().createFromTemplate(templateId, rest);
+    return {
+      content: [
+        {
+          type: "text",
+          text: [
+            `Rascunho v${res.version.version} criado a partir do template "${templateId}".`,
+            `Link de curadoria: ${res.versionUrl}`,
+            "",
+            JSON.stringify(res, null, 2),
+          ].join("\n"),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "minerva_get_artifact_analytics",
+  "Get pre-meeting reading analytics and section engagement metrics for a Minerva artifact.",
+  {
+    slug: z.string().min(1),
+    days: z.number().int().min(1).max(365).optional().default(30),
+  },
+  async ({ slug, days }) => {
+    try {
+      const res = await getClient().getAnalytics(slug, days);
+      return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: err instanceof Error ? err.message : "Erro ao obter analytics." }],
       };
     }
   }

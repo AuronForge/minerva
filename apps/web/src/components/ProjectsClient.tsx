@@ -29,6 +29,7 @@ export function ProjectsClient({
   const [clientName, setClientName] = useState("");
   const [clientLogoUrl, setClientLogoUrl] = useState("");
   const [brandColor, setBrandColor] = useState("#006B95");
+  const [customDomain, setCustomDomain] = useState("");
   const [description, setDescription] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -54,6 +55,7 @@ export function ProjectsClient({
           clientName: clientName.trim() || undefined,
           clientLogoUrl: clientLogoUrl.trim() || undefined,
           brandColor: brandColor.trim() || undefined,
+          customDomain: customDomain.trim().toLowerCase() || undefined,
           description: description.trim() || undefined,
         }),
       });
@@ -67,6 +69,7 @@ export function ProjectsClient({
       setClientName("");
       setClientLogoUrl("");
       setBrandColor("#006B95");
+      setCustomDomain("");
       setDescription("");
       setShowCreate(false);
     } catch {
@@ -229,6 +232,19 @@ export function ProjectsClient({
           </div>
 
           <div>
+            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+              Subdomínio / Domínio customizado (opcional)
+            </label>
+            <input
+              type="text"
+              value={customDomain}
+              onChange={(e) => setCustomDomain(e.target.value)}
+              placeholder="Ex.: acme.minerva.auronforge.com ou portal.acme.com"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)]"
+            />
+          </div>
+
+          <div>
             <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">Descrição</label>
             <textarea
               rows={2}
@@ -291,6 +307,11 @@ export function ProjectsClient({
                     </h3>
                   </Link>
                   <p className="mt-1 font-mono text-[11px] text-[var(--fg-subtle)]">/p/{p.slug}</p>
+                  {p.subdomainUrl && (
+                    <p className="mt-0.5 font-mono text-[11px] text-[var(--accent)] truncate" title={p.subdomainUrl}>
+                      {p.subdomainUrl}
+                    </p>
+                  )}
                   {p.description && (
                     <p className="mt-2 text-xs text-[var(--fg-muted)] line-clamp-2">{p.description}</p>
                   )}

@@ -3,6 +3,9 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import {
   compareSemVer,
+  type AnalyticsDeviceType,
+  type AnalyticsEventType,
+  type ArtifactAnalyticsEvent,
   type ArtifactComment,
   type ArtifactRecord,
   type ArtifactSection,
@@ -65,9 +68,26 @@ function mapProjectRow(row: Record<string, unknown>): ProjectRecord {
     clientName: row.client_name === null ? null : String(row.client_name),
     clientLogoUrl: row.client_logo_url === null || row.client_logo_url === undefined ? null : String(row.client_logo_url),
     brandColor: row.brand_color === null || row.brand_color === undefined ? null : String(row.brand_color),
+    customDomain: row.custom_domain === null || row.custom_domain === undefined ? null : String(row.custom_domain),
     ownerEmail: String(row.owner_email),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
+  };
+}
+
+function mapAnalyticsRow(row: Record<string, unknown>): ArtifactAnalyticsEvent {
+  return {
+    id: String(row.id),
+    artifactId: String(row.artifact_id),
+    version: String(row.version),
+    eventType: String(row.event_type) as AnalyticsEventType,
+    sectionId: row.section_id === null ? null : String(row.section_id),
+    sectionTitle: row.section_title === null ? null : String(row.section_title),
+    viewerEmail: row.viewer_email === null ? null : String(row.viewer_email),
+    viewerFingerprint: row.viewer_fingerprint === null ? null : String(row.viewer_fingerprint),
+    durationMs: Number(row.duration_ms || 0),
+    deviceType: (row.device_type ? String(row.device_type) : "desktop") as AnalyticsDeviceType,
+    createdAt: String(row.created_at),
   };
 }
 
@@ -186,6 +206,7 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         client_name TEXT,
         client_logo_url TEXT,
         brand_color TEXT,
+        custom_domain TEXT,
         owner_email TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
@@ -268,6 +289,22 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         FOREIGN KEY (artifact_id) REFERENCES artifacts(id) ON DELETE CASCADE
       );
       CREATE INDEX IF NOT EXISTS idx_comments_artifact ON artifact_comments(artifact_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS artifact_analytics_events (
+        id TEXT PRIMARY KEY,
+        artifact_id TEXT NOT NULL,
+        version TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        section_id TEXT,
+        section_title TEXT,
+        viewer_email TEXT,
+        viewer_fingerprint TEXT,
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        device_type TEXT NOT NULL DEFAULT 'desktop',
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (artifact_id) REFERENCES artifacts(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_analytics_artifact ON artifact_analytics_events(artifact_id, created_at DESC);
     `);
 
     // Safe migrations for existing SQLite databases
@@ -281,6 +318,9 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
     }
     if (!projCols.some((c) => String(c.name) === "brand_color")) {
       this.db.exec("ALTER TABLE projects ADD COLUMN brand_color TEXT");
+    }
+    if (!projCols.some((c) => String(c.name) === "custom_domain")) {
+      this.db.exec("ALTER TABLE projects ADD COLUMN custom_domain TEXT");
     }
   }
 
@@ -348,7 +388,7 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
   async createProject(record: ProjectRecord): Promise<ProjectRecord> {
     this.conn()
       .prepare(
-        "INSERT INTO projects (id, slug, name, description, client_name, client_logo_url, brand_color, owner_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO projects (id, slug, name, description, client_name, client_logo_url, brand_color, custom_domain, owner_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       )
       .run(
         record.id,
@@ -358,6 +398,7 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         record.clientName,
         record.clientLogoUrl,
         record.brandColor,
+        record.customDomain ? record.customDomain.toLowerCase() : null,
         record.ownerEmail.toLowerCase(),
         record.createdAt,
         record.updatedAt
@@ -372,6 +413,13 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
 
   async getProjectById(id: string): Promise<ProjectRecord | null> {
     const row = this.conn().prepare("SELECT * FROM projects WHERE id = ?").get(id);
+    return row ? mapProjectRow(row) : null;
+  }
+
+  async getProjectByCustomDomain(domain: string): Promise<ProjectRecord | null> {
+    const row = this.conn()
+      .prepare("SELECT * FROM projects WHERE LOWER(custom_domain) = ?")
+      .get(domain.trim().toLowerCase());
     return row ? mapProjectRow(row) : null;
   }
 
@@ -402,6 +450,10 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
     if (patch.brandColor !== undefined) {
       sets.push("brand_color = ?");
       params.push(patch.brandColor);
+    }
+    if (patch.customDomain !== undefined) {
+      sets.push("custom_domain = ?");
+      params.push(patch.customDomain ? patch.customDomain.toLowerCase() : null);
     }
     params.push(slug);
     const res = this.conn().prepare(`UPDATE projects SET ${sets.join(", ")} WHERE slug = ?`).run(...params);
@@ -723,5 +775,41 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
   async deleteComment(commentId: string): Promise<boolean> {
     const res = this.conn().prepare("DELETE FROM artifact_comments WHERE id = ?").run(commentId);
     return res.changes > 0;
+  }
+
+  async recordAnalyticsEvent(event: ArtifactAnalyticsEvent): Promise<void> {
+    this.conn()
+      .prepare(
+        `INSERT INTO artifact_analytics_events (
+          id, artifact_id, version, event_type, section_id, section_title,
+          viewer_email, viewer_fingerprint, duration_ms, device_type, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        event.id,
+        event.artifactId,
+        event.version,
+        event.eventType,
+        event.sectionId,
+        event.sectionTitle,
+        event.viewerEmail ? event.viewerEmail.toLowerCase() : null,
+        event.viewerFingerprint,
+        event.durationMs,
+        event.deviceType,
+        event.createdAt
+      );
+  }
+
+  async listAnalyticsEvents(artifactId: string, sinceIso?: string): Promise<ArtifactAnalyticsEvent[]> {
+    const rows = sinceIso
+      ? this.conn()
+          .prepare(
+            "SELECT * FROM artifact_analytics_events WHERE artifact_id = ? AND created_at >= ? ORDER BY created_at DESC"
+          )
+          .all(artifactId, sinceIso)
+      : this.conn()
+          .prepare("SELECT * FROM artifact_analytics_events WHERE artifact_id = ? ORDER BY created_at DESC")
+          .all(artifactId);
+    return rows.map(mapAnalyticsRow);
   }
 }

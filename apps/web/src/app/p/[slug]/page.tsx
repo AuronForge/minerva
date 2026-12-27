@@ -73,6 +73,9 @@ export default async function ProjectPortalPage({
             </div>
           </div>
           <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-[-0.04em] text-[var(--fg)]">{detail.name}</h1>
+          {detail.subdomainUrl && (
+            <p className="mt-1 font-mono text-xs text-[var(--accent)]">{detail.subdomainUrl}</p>
+          )}
           {detail.description && (
             <p className="mt-2 max-w-2xl text-sm sm:text-base text-[var(--fg-muted)]">
               {detail.description}

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   createSessionToken,
+  getSessionCookieOptions,
   parseCookiesFromHeader,
   SESSION_COOKIE_NAME,
   verifyToken,
@@ -82,13 +83,7 @@ export async function GET(
       statePayload.returnTo && statePayload.returnTo.startsWith("/") ? statePayload.returnTo : "/";
     const res = NextResponse.redirect(`${baseUrl}${returnTo}`);
     res.cookies.set(OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
-    res.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production" && process.env.MINERVA_BASE_URL?.startsWith("https://"),
-      path: "/",
-      maxAge: 60 * 60 * 24 * 14,
-    });
+    res.cookies.set(SESSION_COOKIE_NAME, sessionToken, getSessionCookieOptions());
     return res;
   } catch (err) {
     const reason = encodeURIComponent(err instanceof Error ? err.message : "oauth_failed");
