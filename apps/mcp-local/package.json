@@ -1,6 +1,6 @@
 {
   "name": "@minerva/mcp-local",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Minerva Local MCP Server (stdio) — Publish local files and directories directly from Claude Code, Gemini CLI, and Antigravity.",
   "bin": {
