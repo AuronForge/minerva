@@ -5,6 +5,7 @@ import {
   type ArtifactAccessMode,
   type ArtifactDetail,
   type ArtifactFileInput,
+  type ArtifactType,
   type ProjectSummary,
   type PublishArtifactResult,
   type SessionUser,
@@ -18,8 +19,11 @@ import {
   Eye,
   FileCode2,
   FileText,
+  FileUp,
   FolderUp,
-  Sparkles,
+  Layers,
+  ListTree,
+  Plus,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -28,91 +32,31 @@ import { useMemo, useRef, useState } from "react";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { OtpGate } from "./OtpGate";
 
-type Mode = "markdown" | "html" | "bundle";
-
-const STARTER_MARKDOWN = `# Proposta Executiva — AuronForge
-
-> Documento Markdown com **Links Diretos por Seção**, **Modo Apresentação** e diagramas **Mermaid**.
-
-## Resumo Executivo
-
-Transforme artefatos de IA em entregas prontas para reunião no desktop, tablet e celular.
-
-## Arquitetura & Fluxo
-
-\`\`\`mermaid
-flowchart LR
-  IA["Claude / Gemini / Antigravity / ChatGPT"] -->|MCP| Draft["Rascunho v1.0.0"]
-  Draft -->|Curadoria| Pub["Publicado v1.0.0"]
-  Pub --> Zap["WhatsApp / Reunião (#secao)"]
-\`\`\`
-
-## Próximos Passos
-
-- [x] Revisar escopo na prévia de rascunho
-- [ ] Aprovar versão para clientes e parceiros
-`;
-
-const STARTER_HTML = `<main class="page">
-  <section id="resumo-executivo" data-minerva-section="Resumo Executivo" class="card">
-    <span class="badge">AuronForge · Minerva</span>
-    <h1>Simulador de Retorno &amp; Metas</h1>
-    <p>Cada bloco usa <code>data-minerva-section</code> para habilitar Links Diretos no WhatsApp e navegação no Modo Apresentação.</p>
-  </section>
-
-  <section id="simulacao-interativa" data-minerva-section="Simulação Interativa" class="card">
-    <h2>Ajuste de Parâmetros</h2>
-    <label for="rate">Taxa de conversão estimada: <strong id="rateVal">18%</strong></label>
-    <input id="rate" type="range" min="1" max="50" value="18" />
-    <div class="metrics">
-      <div><span>Visitantes / mês</span><strong id="visits">12.500</strong></div>
-      <div><span>Conversões / mês</span><strong id="conversions">2.250</strong></div>
-    </div>
-  </section>
-
-  <section id="proximos-passos" data-minerva-section="Próximos Passos" class="card">
-    <h2>Decisão na Reunião</h2>
-    <p>Compartilhe <code>#simulacao-interativa</code> diretamente no WhatsApp para ir direto ao simulador.</p>
-  </section>
-</main>`;
-
-const STARTER_CSS = `* { box-sizing: border-box; }
-body {
-  margin: 0; font-family: "Inter", "Segoe UI", system-ui, sans-serif;
-  background: #f5f6f8; color: #101419; padding: 24px 16px;
-}
-.page { max-width: 720px; margin: 0 auto; display: grid; gap: 20px; }
-.card {
-  background: #ffffff; border: 1px solid #d8dee6; border-radius: 14px;
-  padding: 28px; box-shadow: 0 8px 24px rgba(16,20,25,0.06);
-}
-.badge {
-  display: inline-block; font-size: 12px; font-weight: 600; color: #006b95;
-  background: #eaf8ff; padding: 4px 12px; border-radius: 999px;
-}
-h1, h2 { font-family: "Inter", system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; margin: 12px 0 8px; }
-p { color: #4b586a; line-height: 1.6; }
-input[type=range] { width: 100%; margin: 12px 0 20px; accent-color: #006b95; }
-.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.metrics > div { background: #f5f6f8; border: 1px solid #d8dee6; border-radius: 10px; padding: 16px; }
-.metrics span { display: block; font-size: 12px; color: #4b586a; margin-bottom: 6px; }
-.metrics strong { font-size: 26px; color: #0b3a50; font-variant-numeric: tabular-nums; }`;
-
-const STARTER_JS = `const slider = document.getElementById("rate");
-const rateVal = document.getElementById("rateVal");
-const conversions = document.getElementById("conversions");
-function update() {
-  const pct = Number(slider.value);
-  rateVal.textContent = pct + "%";
-  conversions.textContent = Math.round(12500 * (pct / 100)).toLocaleString("pt-BR");
-}
-slider.addEventListener("input", update);
-update();`;
-
 const BINARY_EXTS = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
-  ".woff", ".woff2", ".ttf", ".otf", ".mp3", ".wav", ".ogg", ".mp4", ".webm", ".wasm",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".ico",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".otf",
+  ".mp3",
+  ".wav",
+  ".ogg",
+  ".mp4",
+  ".webm",
+  ".wasm",
 ]);
+
+const IGNORED_PATH_PARTS = ["node_modules/", ".git/", ".next/", "__pycache__/", ".venv/"];
+const IGNORED_FILE_NAMES = new Set([".DS_Store", "Thumbs.db", ".env", ".env.local"]);
+
+interface UploadedItem extends ArtifactFileInput {
+  sizeBytes: number;
+}
 
 function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -125,6 +69,209 @@ function readFileAsBase64(file: File): Promise<string> {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function detectArtifactType(files: UploadedItem[], entryFile: string): ArtifactType {
+  const lowerEntry = entryFile.toLowerCase();
+  if (lowerEntry.endsWith(".md") || lowerEntry.endsWith(".markdown")) return "markdown";
+  if (lowerEntry.endsWith(".html") || lowerEntry.endsWith(".htm")) return "html";
+  if (files.some((f) => /\.(html|htm)$/i.test(f.path))) return "html";
+  if (files.some((f) => /\.(md|markdown)$/i.test(f.path))) return "markdown";
+  return "html";
+}
+
+function pickDefaultEntryFile(files: UploadedItem[]): string {
+  return (
+    files.find((f) => f.path.toLowerCase() === "index.html")?.path ||
+    files.find((f) => f.path.toLowerCase().endsWith("/index.html"))?.path ||
+    files.find((f) => /\.(html|htm)$/i.test(f.path))?.path ||
+    files.find((f) => f.path.toLowerCase() === "readme.md")?.path ||
+    files.find((f) => f.path.toLowerCase() === "index.md")?.path ||
+    files.find((f) => /\.(md|markdown)$/i.test(f.path))?.path ||
+    files[0]?.path ||
+    ""
+  );
+}
+
+function inferTitleFromFiles(files: UploadedItem[], entryFile: string): string {
+  const entry = files.find((f) => f.path === entryFile) || files[0];
+  if (!entry) return "";
+
+  if (entry.encoding !== "base64") {
+    if (/\.(html|htm)$/i.test(entry.path)) {
+      const titleMatch = /<title[^>]*>([^<]+)<\/title>/i.exec(entry.content);
+      if (titleMatch?.[1]?.trim()) return titleMatch[1].trim().slice(0, 120);
+      const h1Match = /<h1[^>]*>([^<]+)<\/h1>/i.exec(entry.content);
+      if (h1Match?.[1]?.trim()) return h1Match[1].trim().slice(0, 120);
+    } else if (/\.(md|markdown)$/i.test(entry.path)) {
+      const h1Match = /^#\s+(.+)$/m.exec(entry.content);
+      if (h1Match?.[1]?.trim()) return h1Match[1].replace(/[`*_~]/g, "").trim().slice(0, 120);
+    }
+  }
+
+  const base = entry.path.split("/").pop() || entry.path;
+  const cleaned = base.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+  return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : "";
+}
+
+function extractPreviewSections(entry: UploadedItem | undefined, type: ArtifactType): string[] {
+  if (!entry || entry.encoding === "base64") return [];
+  if (type === "markdown") {
+    const out: string[] = [];
+    let inFence = false;
+    for (const line of entry.content.split(/\r?\n/)) {
+      const t = line.trim();
+      if (/^```|^~~~/.test(t)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      const m = /^(#{1,3})\s+(.+?)\s*#*$/.exec(t);
+      if (m?.[2]) out.push(m[2].replace(/[`*_~]/g, "").trim());
+    }
+    return out;
+  }
+
+  const out: string[] = [];
+  const regex = /data-minerva-section\s*=\s*["']([^"']+)["']/gi;
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(entry.content)) !== null) {
+    if (m[1]?.trim()) out.push(m[1].trim());
+  }
+  return out;
+}
+
+/**
+ * Builds an isolated preview document for multi-file HTML/CSS/JS bundles by inlining
+ * uploaded relative stylesheets and scripts so the user can preview before publishing.
+ */
+function buildHtmlPreviewDoc(files: UploadedItem[], entryFile: string): string {
+  const entry = files.find((f) => f.path === entryFile);
+  if (!entry || entry.encoding === "base64") return "";
+
+  const fileMap = new Map<string, UploadedItem>();
+  for (const f of files) {
+    fileMap.set(f.path.replace(/^\.\//, "").toLowerCase(), f);
+  }
+
+  const entryDir = entryFile.includes("/") ? entryFile.slice(0, entryFile.lastIndexOf("/") + 1) : "";
+  const resolveRel = (rawRef: string): UploadedItem | undefined => {
+    const clean = rawRef.split("?")[0].split("#")[0].replace(/^\.\//, "");
+    return fileMap.get(`${entryDir}${clean}`.toLowerCase()) || fileMap.get(clean.toLowerCase());
+  };
+
+  let html = entry.content;
+
+  // Inline local <link rel="stylesheet" href="...">
+  html = html.replace(
+    /<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*\/?>/gi,
+    (full, href: string) => {
+      if (/^https?:|^\/\//i.test(href)) return full;
+      const target = resolveRel(href);
+      return target && target.encoding !== "base64" ? `<style>\n${target.content}\n</style>` : full;
+    }
+  );
+  html = html.replace(
+    /<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["']stylesheet["'][^>]*\/?>/gi,
+    (full, href: string) => {
+      if (/^https?:|^\/\//i.test(href)) return full;
+      const target = resolveRel(href);
+      return target && target.encoding !== "base64" ? `<style>\n${target.content}\n</style>` : full;
+    }
+  );
+
+  // Inline local <script src="..."></script>
+  html = html.replace(
+    /<script\b([^>]*)src=["']([^"']+)["']([^>]*)><\/script>/gi,
+    (full, pre: string, src: string, post: string) => {
+      if (/^https?:|^\/\//i.test(src)) return full;
+      const target = resolveRel(src);
+      if (!target || target.encoding === "base64") return full;
+      const safeJs = target.content.replace(/<\/script>/gi, "<\\/script>");
+      return `<script${pre}${post}>\n${safeJs}\n</script>`;
+    }
+  );
+
+  // Inline local image data URIs when small/uploaded
+  html = html.replace(/(<img\b[^>]*src=["'])([^"']+)(["'])/gi, (full, before, src: string, after) => {
+    if (/^https?:|^data:|^\/\//i.test(src)) return full;
+    const target = resolveRel(src);
+    if (!target) return full;
+    if (target.encoding === "base64") {
+      const ext = target.path.split(".").pop()?.toLowerCase() || "png";
+      const mime = ext === "jpg" ? "image/jpeg" : `image/${ext}`;
+      return `${before}data:${mime};base64,${target.content}${after}`;
+    }
+    if (target.path.toLowerCase().endsWith(".svg")) {
+      return `${before}data:image/svg+xml;charset=utf-8,${encodeURIComponent(target.content)}${after}`;
+    }
+    return full;
+  });
+
+  return html;
+}
+
+// Recursively read dropped folders & files using FileSystemEntry when available
+interface WebkitEntry {
+  isFile: boolean;
+  isDirectory: boolean;
+  name: string;
+  fullPath: string;
+  file?: (cb: (f: File) => void, err?: (e: unknown) => void) => void;
+  createReader?: () => {
+    readEntries: (cb: (entries: WebkitEntry[]) => void, err?: (e: unknown) => void) => void;
+  };
+}
+
+async function collectFilesFromDataTransfer(dt: DataTransfer): Promise<Array<{ file: File; relativePath: string }>> {
+  const results: Array<{ file: File; relativePath: string }> = [];
+
+  async function walkEntry(entry: WebkitEntry, prefix = "") {
+    if (entry.isFile && entry.file) {
+      const file = await new Promise<File>((resolve, reject) => entry.file!(resolve, reject));
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      results.push({ file, relativePath: rel });
+    } else if (entry.isDirectory && entry.createReader) {
+      if (["node_modules", ".git", ".next", "__pycache__", ".venv"].includes(entry.name)) return;
+      const reader = entry.createReader();
+      const readBatch = (): Promise<WebkitEntry[]> =>
+        new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+      let batch = await readBatch();
+      while (batch.length > 0) {
+        const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+        for (const child of batch) {
+          await walkEntry(child, nextPrefix);
+        }
+        batch = await readBatch();
+      }
+    }
+  }
+
+  const items = Array.from(dt.items || []);
+  const hasEntries = items.some((it) => typeof (it as DataTransferItem & { webkitGetAsEntry?: () => WebkitEntry | null }).webkitGetAsEntry === "function");
+
+  if (hasEntries) {
+    for (const item of items) {
+      const getEntry = (item as DataTransferItem & { webkitGetAsEntry?: () => WebkitEntry | null }).webkitGetAsEntry;
+      const entry = getEntry ? getEntry.call(item) : null;
+      if (entry) {
+        await walkEntry(entry, "");
+      }
+    }
+    if (results.length > 0) return results;
+  }
+
+  for (const file of Array.from(dt.files || [])) {
+    const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+    results.push({ file, relativePath: rel });
+  }
+  return results;
 }
 
 export function PublishForm({
@@ -146,9 +293,11 @@ export function PublishForm({
 
   const isEditorOnly = existingArtifact?.myRole === "editor";
 
-  const [mode, setMode] = useState<Mode>(
-    existingArtifact ? (existingArtifact.type === "markdown" ? "markdown" : "html") : "markdown"
-  );
+  const [files, setFiles] = useState<UploadedItem[]>([]);
+  const [entryFile, setEntryFile] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
+  const [activeView, setActiveView] = useState<"files" | "preview">("files");
+
   const [title, setTitle] = useState(existingArtifact?.title || "");
   const [description, setDescription] = useState(existingArtifact?.description || "");
   const [slug, setSlug] = useState(existingArtifact?.slug || "");
@@ -163,96 +312,163 @@ export function PublishForm({
     existingArtifact ? `Atualização v${suggested.patch}` : "Versão inicial"
   );
 
-  const [mdContent, setMdContent] = useState("");
-  const [htmlTab, setHtmlTab] = useState<"html" | "css" | "js">("html");
-  const [htmlContent, setHtmlContent] = useState("");
-  const [cssContent, setCssContent] = useState("");
-  const [jsContent, setJsContent] = useState("");
-  const [bundleFiles, setBundleFiles] = useState<ArtifactFileInput[]>([]);
-  const [entryFile, setEntryFile] = useState("");
-
-  const [showPreview, setShowPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PublishArtifactResult | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  const htmlPreviewSrcDoc = useMemo(() => {
-    const cssTag = cssContent.trim() ? `<style>${cssContent}</style>` : "";
-    const jsTag = jsContent.trim() ? `<script>${jsContent}<\/script>` : "";
-    if (/<html[\s>]/i.test(htmlContent) || /<!doctype/i.test(htmlContent)) {
-      return `${htmlContent}${cssTag}${jsTag}`;
-    }
-    return `<!DOCTYPE html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />${cssTag}</head><body>${htmlContent}${jsTag}</body></html>`;
-  }, [htmlContent, cssContent, jsContent]);
+  const detectedType = useMemo<ArtifactType | null>(() => {
+    if (files.length === 0) return existingArtifact?.type ?? null;
+    return detectArtifactType(files, entryFile);
+  }, [files, entryFile, existingArtifact?.type]);
 
-  async function ingestFiles(fileList: FileList | null) {
-    if (!fileList || fileList.length === 0) return;
-    const loaded: ArtifactFileInput[] = [];
-    for (const file of Array.from(fileList)) {
-      const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
-      const cleanRel = rel.replace(/\\/g, "/");
-      if (cleanRel.includes("node_modules/") || cleanRel.includes(".git/") || cleanRel.endsWith(".DS_Store")) {
+  const totalBytes = useMemo(() => files.reduce((sum, f) => sum + f.sizeBytes, 0), [files]);
+
+  const entryItem = useMemo(
+    () => files.find((f) => f.path === entryFile) || files[0],
+    [files, entryFile]
+  );
+
+  const previewSections = useMemo(
+    () => (detectedType ? extractPreviewSections(entryItem, detectedType) : []),
+    [entryItem, detectedType]
+  );
+
+  const htmlPreviewDoc = useMemo(() => {
+    if (detectedType !== "html" || files.length === 0) return "";
+    return buildHtmlPreviewDoc(files, entryFile || files[0].path);
+  }, [detectedType, files, entryFile]);
+
+  async function processIncomingFiles(incoming: Array<{ file: File; relativePath: string }>) {
+    if (incoming.length === 0) return;
+    setError(null);
+
+    const loaded: UploadedItem[] = [];
+    for (const { file, relativePath } of incoming) {
+      const cleanRel = relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
+      const fileName = cleanRel.split("/").pop() || cleanRel;
+      if (
+        IGNORED_FILE_NAMES.has(fileName) ||
+        fileName.startsWith(".env.") ||
+        IGNORED_PATH_PARTS.some((part) => cleanRel.includes(part))
+      ) {
         continue;
       }
+
       const ext = cleanRel.includes(".") ? `.${cleanRel.split(".").pop()?.toLowerCase()}` : "";
       if (BINARY_EXTS.has(ext)) {
-        loaded.push({ path: cleanRel, content: await readFileAsBase64(file), encoding: "base64" });
+        const b64 = await readFileAsBase64(file);
+        loaded.push({
+          path: cleanRel,
+          content: b64,
+          encoding: "base64",
+          sizeBytes: file.size,
+        });
       } else {
-        loaded.push({ path: cleanRel, content: await file.text(), encoding: "utf-8" });
+        const text = await file.text();
+        loaded.push({
+          path: cleanRel,
+          content: text,
+          encoding: "utf-8",
+          sizeBytes: file.size,
+        });
       }
     }
 
-    const firstSegments = new Set(loaded.map((f) => (f.path.includes("/") ? f.path.split("/")[0] : "")));
-    const normalized =
-      firstSegments.size === 1 && ![...firstSegments][0].includes(".") && [...firstSegments][0] !== ""
-        ? loaded.map((f) => ({ ...f, path: f.path.slice([...firstSegments][0].length + 1) }))
-        : loaded;
+    if (loaded.length === 0) {
+      setError("Nenhum arquivo publicável encontrado na seleção.");
+      return;
+    }
 
-    setBundleFiles((prev) => {
+    // Strip common root folder prefix when an entire folder is uploaded (e.g. "dashboard/index.html" -> "index.html")
+    const firstSegments = new Set(
+      loaded.map((f) => (f.path.includes("/") ? f.path.split("/")[0] : ""))
+    );
+    const singleRootFolder =
+      firstSegments.size === 1 &&
+      [...firstSegments][0] !== "" &&
+      ![...firstSegments][0].includes(".");
+
+    const normalized = singleRootFolder
+      ? loaded.map((f) => ({
+          ...f,
+          path: f.path.slice([...firstSegments][0].length + 1),
+        }))
+      : loaded;
+
+    setFiles((prev) => {
       const byPath = new Map(prev.map((f) => [f.path, f]));
       for (const f of normalized) byPath.set(f.path, f);
-      const next = Array.from(byPath.values());
-      if (!entryFile && next.length > 0) {
-        const auto =
-          next.find((f) => f.path.toLowerCase() === "index.html")?.path ||
-          next.find((f) => f.path.toLowerCase().endsWith(".html"))?.path ||
-          next.find((f) => f.path.toLowerCase() === "readme.md")?.path ||
-          next.find((f) => f.path.toLowerCase().endsWith(".md"))?.path ||
-          next[0].path;
-        setEntryFile(auto);
+      const merged = Array.from(byPath.values()).sort((a, b) => a.path.localeCompare(b.path));
+
+      const nextEntry =
+        entryFile && merged.some((f) => f.path === entryFile)
+          ? entryFile
+          : pickDefaultEntryFile(merged);
+      setEntryFile(nextEntry);
+
+      if (!title.trim()) {
+        const inferred = inferTitleFromFiles(merged, nextEntry);
+        if (inferred) setTitle(inferred);
+      }
+
+      return merged;
+    });
+  }
+
+  async function handleFileList(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const mapped = Array.from(fileList).map((file) => ({
+      file,
+      relativePath: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+    }));
+    await processIncomingFiles(mapped);
+  }
+
+  async function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setIsDragging(false);
+    const collected = await collectFilesFromDataTransfer(e.dataTransfer);
+    await processIncomingFiles(collected);
+  }
+
+  function removeFile(pathToRemove: string) {
+    setFiles((prev) => {
+      const next = prev.filter((f) => f.path !== pathToRemove);
+      if (entryFile === pathToRemove) {
+        setEntryFile(pickDefaultEntryFile(next));
+      }
+      if (next.length === 0) {
+        setActiveView("files");
       }
       return next;
     });
-
-    if (!title && normalized.length > 0) {
-      const baseName = normalized[0].path.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
-      setTitle(baseName.charAt(0).toUpperCase() + baseName.slice(1));
-    }
   }
 
-  function loadTemplate() {
-    if (mode === "markdown") {
-      setMdContent(STARTER_MARKDOWN);
-      if (!title) setTitle("Proposta Executiva — AuronForge");
-    } else if (mode === "html") {
-      setHtmlContent(STARTER_HTML);
-      setCssContent(STARTER_CSS);
-      setJsContent(STARTER_JS);
-      if (!title) setTitle("Simulador de Retorno & Metas");
-    }
+  function clearFiles() {
+    setFiles([]);
+    setEntryFile("");
+    setActiveView("files");
+    setError(null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (files.length === 0) {
+      setError("Envie pelo menos um arquivo (.html, .md ou pacote HTML/CSS/JS) para publicar.");
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const payload: Record<string, unknown> = {
+      const payload = {
         title: title.trim(),
         description: description.trim() || undefined,
         slug: slug.trim() || undefined,
         projectSlug: projectSlug || undefined,
+        type: detectedType || undefined,
         accessMode,
         labels: labels
           .split(",")
@@ -261,26 +477,15 @@ export function PublishForm({
         version: version.trim() || undefined,
         status: isEditorOnly ? "draft" : initialStatus,
         changelog: changelog.trim() || undefined,
+        entryFile: entryFile || undefined,
+        files: files.map(({ path, content, encoding, mimeType }) => ({
+          path,
+          content,
+          encoding,
+          mimeType,
+        })),
         allowUpdate: true,
       };
-
-      if (mode === "markdown") {
-        payload.type = "markdown";
-        payload.content = mdContent;
-      } else if (mode === "html") {
-        payload.type = "html";
-        payload.content = htmlContent;
-        if (cssContent.trim()) payload.css = cssContent;
-        if (jsContent.trim()) payload.js = jsContent;
-      } else {
-        if (bundleFiles.length === 0) {
-          setError("Adicione pelo menos um arquivo antes de publicar.");
-          setSubmitting(false);
-          return;
-        }
-        payload.files = bundleFiles;
-        if (entryFile) payload.entryFile = entryFile;
-      }
 
       const res = await fetch("/api/artifacts", {
         method: "POST",
@@ -294,7 +499,7 @@ export function PublishForm({
       }
       setResult(data);
     } catch {
-      setError("Erro de conexão ao salvar o artefato.");
+      setError("Erro de conexão ao enviar o artefato.");
     } finally {
       setSubmitting(false);
     }
@@ -313,7 +518,7 @@ export function PublishForm({
       <main className="mx-auto max-w-lg px-4 py-14 flex justify-center">
         <OtpGate
           title="Entrar para publicar"
-          subtitle="Informe seu e-mail para receber um código OTP de 6 dígitos e publicar ou gerar novas versões SemVer."
+          subtitle="Informe seu e-mail para receber um código OTP de 6 dígitos e enviar seus artefatos ou gerar novas versões SemVer."
           standalone={false}
           showAdminKeyOption
         />
@@ -321,48 +526,88 @@ export function PublishForm({
     );
   }
 
+  const entryCandidates = files.filter((f) => /\.(html|htm|md|markdown)$/i.test(f.path));
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {/* Header */}
       <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 minerva-blueprint-subtle flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">
             <span className="inline-block h-2 w-2 rotate-45 bg-[var(--brand-gold)]" />
             {existingArtifact
               ? `Nova Versão SemVer · atual v${existingArtifact.latestVersion}`
-              : "Publicador Web · SemVer & Curadoria"}
+              : "Envio de Artefato · Upload Direto"}
           </p>
           <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-[-0.04em] text-[var(--fg)]">
-            {existingArtifact ? `Iterar "${existingArtifact.title}"` : "Publicar novo artefato"}
+            {existingArtifact ? `Atualizar "${existingArtifact.title}"` : "Enviar novo artefato"}
           </h1>
+          <p className="mt-1.5 text-sm text-[var(--fg-muted)]">
+            Arraste seu arquivo <strong>Markdown (.md)</strong>, página <strong>HTML</strong> ou uma{" "}
+            <strong>pasta completa HTML/CSS/JS</strong> com assets — detectamos tipo, título e seções automaticamente.
+          </p>
         </div>
 
-        {mode !== "bundle" && (
-          <div className="flex items-center gap-2">
+        {files.length > 0 && (
+          <div className="inline-flex rounded-[10px] border border-[var(--border)] bg-[var(--bg-subtle)] p-1 shrink-0">
             <button
               type="button"
-              onClick={loadTemplate}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+              onClick={() => setActiveView("files")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                activeView === "files"
+                  ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
             >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-              Carregar exemplo AuronForge
+              <Layers className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Arquivos ({files.length})
             </button>
             <button
               type="button"
-              onClick={() => setShowPreview((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer ${
-                showPreview
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              onClick={() => setActiveView("preview")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                activeView === "preview"
+                  ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
-              {showPreview ? "Ocultar prévia" : "Pré-visualizar"}
+              <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Pré-visualização
             </button>
           </div>
         )}
       </div>
 
-      {/* Success Banner */}
+      {/* Hidden inputs */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept=".html,.htm,.css,.js,.mjs,.md,.markdown,.json,.csv,.svg,.png,.jpg,.jpeg,.gif,.webp,.ico,.woff,.woff2,.ttf,.txt"
+        className="hidden"
+        onChange={(e) => {
+          handleFileList(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={(el) => {
+          folderInputRef.current = el;
+          if (el) {
+            el.setAttribute("webkitdirectory", "");
+            el.setAttribute("directory", "");
+          }
+        }}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          handleFileList(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      {/* Published Success Banner */}
       {result && (
         <div className="mt-6 rounded-2xl border border-[var(--success)]/40 bg-[var(--success-soft)] p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -372,6 +617,7 @@ export function PublishForm({
                 {result.version.status === "published" ? "PUBLICADO" : "RASCUNHO (pronto para curadoria)"}!
               </p>
               <p className="mt-1 font-mono text-xs text-[var(--fg)]">
+                {result.version.fileCount} {result.version.fileCount === 1 ? "arquivo" : "arquivos"} ·{" "}
                 {result.version.sections.length} seções detectadas ·{" "}
                 {typeof window !== "undefined"
                   ? `${window.location.origin}/a/${result.artifact.slug}?v=${result.version.version}`
@@ -382,7 +628,7 @@ export function PublishForm({
               <button
                 type="button"
                 onClick={copyResultUrl}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--fg)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--fg)] cursor-pointer"
               >
                 {copiedUrl ? <Check className="h-3.5 w-3.5 text-[var(--success)]" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedUrl ? "Copiado!" : "Copiar link"}
@@ -400,220 +646,226 @@ export function PublishForm({
       )}
 
       <form onSubmit={handleSubmit} className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
-        {/* Left: Content Editors */}
+        {/* Left: Upload Dropzone, Bundle Inspector & Live Preview */}
         <div className="space-y-4">
-          <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-1">
-            {[
-              { id: "markdown" as const, label: "Markdown (.md)", icon: FileText },
-              { id: "html" as const, label: "HTML / CSS / JS", icon: Code2 },
-              { id: "bundle" as const, label: "Multi-arquivo / Pasta", icon: FolderUp },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setMode(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium cursor-pointer ${
-                    mode === tab.id
-                      ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
-                      : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {mode === "markdown" && (
-            <div className={`grid gap-4 ${showPreview ? "lg:grid-cols-2" : "grid-cols-1"}`}>
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-                <div className="border-b border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-mono text-[var(--fg-muted)]">
-                  index.md — Headings (# / ## / ###) geram links diretos automaticamente
-                </div>
-                <textarea
-                  required
-                  rows={20}
-                  value={mdContent}
-                  onChange={(e) => setMdContent(e.target.value)}
-                  placeholder="# Título principal&#10;&#10;## Resumo Executivo&#10;..."
-                  className="w-full resize-y bg-transparent p-4 font-mono text-sm leading-relaxed text-[var(--fg)] focus:outline-none"
-                />
-              </div>
-              {showPreview && (
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 overflow-y-auto max-h-[540px]">
-                  <MarkdownRenderer content={mdContent || "*Prévia vazia...*"} showToc={false} />
-                </div>
-              )}
-            </div>
-          )}
-
-          {mode === "html" && (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-                <div className="flex items-center gap-1 border-b border-[var(--border)] bg-[var(--bg-subtle)] px-3 pt-2">
-                  {(
-                    [
-                      { id: "html", label: "index.html" },
-                      { id: "css", label: "styles.css" },
-                      { id: "js", label: "script.js" },
-                    ] as const
-                  ).map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setHtmlTab(t.id)}
-                      className={`rounded-t-lg px-3.5 py-2 font-mono text-xs cursor-pointer ${
-                        htmlTab === t.id
-                          ? "bg-[var(--surface)] text-[var(--accent)] font-semibold border-t border-x border-[var(--border)] -mb-px"
-                          : "text-[var(--fg-muted)]"
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-                {htmlTab === "html" && (
-                  <textarea
-                    required
-                    rows={18}
-                    value={htmlContent}
-                    onChange={(e) => setHtmlContent(e.target.value)}
-                    placeholder='<section id="resumo" data-minerva-section="Resumo Executivo">...</section>'
-                    className="w-full resize-y bg-transparent p-4 font-mono text-sm leading-relaxed text-[var(--fg)] focus:outline-none"
-                  />
-                )}
-                {htmlTab === "css" && (
-                  <textarea
-                    rows={18}
-                    value={cssContent}
-                    onChange={(e) => setCssContent(e.target.value)}
-                    placeholder="/* CSS opcional */"
-                    className="w-full resize-y bg-transparent p-4 font-mono text-sm leading-relaxed text-[var(--fg)] focus:outline-none"
-                  />
-                )}
-                {htmlTab === "js" && (
-                  <textarea
-                    rows={18}
-                    value={jsContent}
-                    onChange={(e) => setJsContent(e.target.value)}
-                    placeholder="// JavaScript opcional"
-                    className="w-full resize-y bg-transparent p-4 font-mono text-sm leading-relaxed text-[var(--fg)] focus:outline-none"
-                  />
-                )}
-              </div>
-
-              {showPreview && (
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-                  <div className="border-b border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2 text-xs text-[var(--fg-muted)]">
-                    Prévia isolada em sandbox
-                  </div>
-                  <iframe
-                    srcDoc={htmlPreviewSrcDoc}
-                    title="Prévia HTML"
-                    sandbox="allow-scripts allow-forms allow-modals"
-                    className="h-[420px] w-full border-0 bg-white"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {mode === "bundle" && (
-            <div className="space-y-4">
+          {activeView === "files" && (
+            <>
+              {/* Dropzone */}
               <div
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
+                onDragOver={(e) => {
                   e.preventDefault();
-                  ingestFiles(e.dataTransfer.files);
+                  setIsDragging(true);
                 }}
-                className="rounded-2xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-10 text-center hover:border-[var(--accent)]"
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                className={`rounded-2xl border-2 border-dashed transition-all text-center ${
+                  files.length === 0 ? "p-10 sm:p-14" : "p-6"
+                } ${
+                  isDragging
+                    ? "border-[var(--mcp)] bg-[var(--mcp-soft)]"
+                    : "border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent)]"
+                }`}
               >
-                <Upload className="mx-auto h-10 w-10 text-[var(--accent)]" />
-                <p className="mt-3 text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">
-                  Arraste arquivos ou selecione uma pasta
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+                  <Upload className="h-6 w-6" />
+                </div>
+
+                <h2 className="mt-3 text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">
+                  {files.length === 0
+                    ? "Arraste seu artefato aqui"
+                    : "Adicionar ou substituir arquivos"}
+                </h2>
+
+                <p className="mt-1.5 text-xs sm:text-sm text-[var(--fg-muted)] max-w-md mx-auto">
+                  Envie um arquivo <strong>.md</strong>, um <strong>.html</strong> avulso, múltiplos arquivos{" "}
+                  <strong>HTML + CSS + JS</strong> ou arraste uma <strong>pasta inteira</strong>.
                 </p>
-                <p className="mt-1 text-xs text-[var(--fg-muted)]">
-                  Suporta projetos HTML/CSS/JS completos, JSON, imagens, fontes e Markdown.
-                </p>
-                <div className="mt-5 flex justify-center gap-2.5">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => ingestFiles(e.target.files)}
-                  />
-                  <input
-                    ref={(el) => {
-                      folderInputRef.current = el;
-                      if (el) {
-                        el.setAttribute("webkitdirectory", "");
-                        el.setAttribute("directory", "");
-                      }
-                    }}
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => ingestFiles(e.target.files)}
-                  />
+
+                <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-[10px] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
                   >
-                    Selecionar arquivos
+                    <FileUp className="h-4 w-4" />
+                    Selecionar arquivo(s)
                   </button>
                   <button
                     type="button"
                     onClick={() => folderInputRef.current?.click()}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--fg)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs sm:text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
                   >
-                    Selecionar pasta
+                    <FolderUp className="h-4 w-4 text-[var(--accent)]" />
+                    Selecionar pasta (HTML/CSS/JS)
                   </button>
                 </div>
+
+                {files.length === 0 && (
+                  <div className="mt-6 flex flex-wrap justify-center gap-2 text-[11px] text-[var(--fg-subtle)]">
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.html / .htm</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.css + .js</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.md / .markdown</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.svg / .png / .json</span>
+                  </div>
+                )}
               </div>
 
-              {bundleFiles.length > 0 && (
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--fg)]">
-                      {bundleFiles.length} arquivos carregados
-                    </span>
-                    <select
-                      value={entryFile}
-                      onChange={(e) => setEntryFile(e.target.value)}
-                      className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono text-xs text-[var(--fg)]"
-                    >
-                      {bundleFiles.map((f) => (
-                        <option key={f.path} value={f.path}>
-                          Entrada: {f.path}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <ul className="max-h-56 overflow-y-auto divide-y divide-[var(--border)] text-xs font-mono">
-                    {bundleFiles.map((f) => (
-                      <li key={f.path} className="flex items-center justify-between py-2">
-                        <span className="inline-flex items-center gap-2 truncate text-[var(--fg)]">
-                          <FileCode2 className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
-                          {f.path}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setBundleFiles((prev) => prev.filter((item) => item.path !== f.path))
-                          }
-                          className="text-[var(--fg-subtle)] hover:text-[var(--danger)] cursor-pointer"
+              {/* Uploaded Package Summary + File List */}
+              {files.length > 0 && (
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent)]">
+                        {detectedType === "markdown" ? (
+                          <FileText className="h-3.5 w-3.5" />
+                        ) : (
+                          <Code2 className="h-3.5 w-3.5" />
+                        )}
+                        {detectedType === "markdown" ? "Markdown" : "HTML / CSS / JS"}
+                      </span>
+                      <span className="text-xs font-mono text-[var(--fg-muted)]">
+                        {files.length} {files.length === 1 ? "arquivo" : "arquivos"} · {formatBytes(totalBytes)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {entryCandidates.length > 1 && (
+                        <select
+                          aria-label="Arquivo principal de entrada"
+                          value={entryFile}
+                          onChange={(e) => setEntryFile(e.target.value)}
+                          className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono text-xs text-[var(--fg)]"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </li>
-                    ))}
+                          {entryCandidates.map((f) => (
+                            <option key={f.path} value={f.path}>
+                              Entrada: {f.path}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveView("preview")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                      >
+                        <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
+                        Pré-visualizar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearFiles}
+                        className="rounded-lg px-2 py-1 text-xs text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+                      >
+                        Limpar
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Detected Sections Preview */}
+                  {previewSections.length > 0 && (
+                    <div className="border-b border-[var(--border)] bg-[var(--bg)]/60 px-4 py-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--fg-muted)] mr-1">
+                        <ListTree className="h-3.5 w-3.5 text-[var(--mcp)]" />
+                        {previewSections.length} seções detectadas:
+                      </span>
+                      {previewSections.slice(0, 6).map((sec, idx) => (
+                        <span
+                          key={`${sec}-${idx}`}
+                          className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--fg)]"
+                        >
+                          {sec}
+                        </span>
+                      ))}
+                      {previewSections.length > 6 && (
+                        <span className="text-[11px] text-[var(--fg-subtle)]">
+                          +{previewSections.length - 6} mais
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* File Rows */}
+                  <ul className="max-h-72 overflow-y-auto divide-y divide-[var(--border)] text-xs font-mono">
+                    {files.map((f) => {
+                      const isEntry = f.path === entryFile;
+                      return (
+                        <li
+                          key={f.path}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[var(--bg-subtle)]/50"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileCode2 className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                            <span className="truncate text-[var(--fg)]">{f.path}</span>
+                            {isEntry && (
+                              <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[var(--accent)] shrink-0">
+                                principal
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="text-[11px] text-[var(--fg-subtle)]">
+                              {formatBytes(f.sizeBytes)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removeFile(f.path)}
+                              title="Remover arquivo"
+                              className="text-[var(--fg-subtle)] hover:text-[var(--danger)] cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
+
+                  <div className="border-t border-[var(--border)] bg-[var(--bg)]/40 px-4 py-2 flex items-center justify-between text-[11px] text-[var(--fg-subtle)]">
+                    <span>Limite máximo: 25 MB por pacote (10 MB por arquivo)</span>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1 font-sans font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Adicionar mais arquivos
+                    </button>
+                  </div>
                 </div>
+              )}
+            </>
+          )}
+
+          {/* Live Preview Panel */}
+          {activeView === "preview" && files.length > 0 && (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs">
+                <span className="font-mono text-[var(--fg-muted)]">
+                  Pré-visualização · {entryFile} ({detectedType === "markdown" ? "Markdown" : "Sandbox HTML"})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveView("files")}
+                  className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                >
+                  Voltar aos arquivos
+                </button>
+              </div>
+
+              {detectedType === "markdown" ? (
+                <div className="p-6 sm:p-8 max-h-[640px] overflow-y-auto">
+                  <MarkdownRenderer
+                    content={entryItem && entryItem.encoding !== "base64" ? entryItem.content : ""}
+                    showToc={false}
+                  />
+                </div>
+              ) : (
+                <iframe
+                  srcDoc={htmlPreviewDoc}
+                  title="Prévia isolada do artefato"
+                  sandbox="allow-scripts allow-forms allow-modals"
+                  className="h-[580px] w-full border-0 bg-white"
+                />
               )}
             </div>
           )}
@@ -632,8 +884,8 @@ export function PublishForm({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ex.: Proposta Comercial Acme"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)]"
+              placeholder="Preenchido automaticamente ao enviar o arquivo"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -646,7 +898,7 @@ export function PublishForm({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Resumo objetivo exibido ao compartilhar"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)]"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -661,7 +913,7 @@ export function PublishForm({
               pattern="^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$"
               value={version}
               onChange={(e) => setVersion(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--fg)]"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
             />
             {existingArtifact && (
               <div className="mt-1.5 flex gap-1.5 text-[11px]">
@@ -701,7 +953,7 @@ export function PublishForm({
               value={changelog}
               onChange={(e) => setChangelog(e.target.value)}
               placeholder="O que mudou nesta versão?"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -789,7 +1041,7 @@ export function PublishForm({
               value={labels}
               onChange={(e) => setLabels(e.target.value)}
               placeholder="proposta, dashboard, analise"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -801,10 +1053,14 @@ export function PublishForm({
 
           <button
             type="submit"
-            disabled={submitting}
-            className="w-full rounded-[10px] bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
+            disabled={submitting || files.length === 0}
+            className="w-full rounded-[10px] bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50 transition-colors cursor-pointer"
           >
-            {submitting ? "Salvando..." : `Salvar versão v${version}`}
+            {submitting
+              ? "Enviando artefato..."
+              : files.length === 0
+                ? "Envie um arquivo para publicar"
+                : `Publicar versão v${version}`}
           </button>
         </aside>
       </form>
