@@ -6,25 +6,35 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function MinervaLogo({ size = 28 }: { size?: number }) {
+/**
+ * Official Minerva Aperture Crest Mark (Prisma Editorial Tech)
+ * Bilateral faceted wings in Petrol & Electric Cyan + AuronForge Gold central diamond (#FFC400).
+ */
+export function MinervaLogo({ size = 30 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 128 128"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
+      role="img"
+      aria-label="Minerva Aperture Crest"
     >
-      <rect width="32" height="32" rx="8" fill="var(--accent-soft)" />
-      <path
-        d="M8.5 23V11.2L16 17.6L23.5 11.2V23"
-        stroke="var(--accent)"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="16" cy="9.5" r="2.2" fill="var(--accent)" />
+      {/* Left Half */}
+      <path d="M 16 18 L 44 38 L 44 55 L 16 35 Z" fill="var(--minerva-petrol-800)" />
+      <path d="M 44 38 L 60 49 L 44 60 Z" fill="var(--minerva-petrol-900)" />
+      <path d="M 16 43 L 44 63 L 44 80 L 16 60 Z" fill="#00A6E2" />
+      <path d="M 44 69 L 60 85 L 60 109 L 44 93 Z" fill="#71D1F6" />
+      <path d="M 22 72 L 40 85 L 40 101 L 22 88 Z" fill="var(--minerva-petrol-800)" />
+      {/* Right Half (Exact Bilateral Mirror) */}
+      <path d="M 112 18 L 84 38 L 84 55 L 112 35 Z" fill="var(--minerva-petrol-800)" />
+      <path d="M 84 38 L 68 49 L 84 60 Z" fill="var(--minerva-petrol-900)" />
+      <path d="M 112 43 L 84 63 L 84 80 L 112 60 Z" fill="#00A6E2" />
+      <path d="M 84 69 L 68 85 L 68 109 L 84 93 Z" fill="#71D1F6" />
+      <path d="M 106 72 L 88 85 L 88 101 L 106 88 Z" fill="var(--minerva-petrol-800)" />
+      {/* Central Aperture Focal Diamond (AuronForge Gold) */}
+      <path d="M 64 53 L 77 66 L 64 79 L 51 66 Z" fill="#FFC400" />
     </svg>
   );
 }
@@ -46,17 +56,17 @@ export function Navbar({ user }: { user: SessionUser | null }) {
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <MinervaLogo />
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <MinervaLogo size={32} />
             <div className="flex flex-col">
-              <span className="font-serif text-xl sm:text-2xl leading-none tracking-tight text-[var(--fg)]">
+              <span className="font-sans text-lg sm:text-xl font-bold leading-none tracking-[-0.04em] text-[var(--fg)]">
                 Minerva
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
-                AuronForge
+              <span className="mt-0.5 text-[10px] font-medium tracking-[0.02em] text-[var(--fg-subtle)]">
+                by AuronForge
               </span>
             </div>
           </Link>
@@ -70,7 +80,7 @@ export function Navbar({ user }: { user: SessionUser | null }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors ${
                     active
                       ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                       : "text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
@@ -97,7 +107,7 @@ export function Navbar({ user }: { user: SessionUser | null }) {
 
           <Link
             href="/publish"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">Publicar</span>

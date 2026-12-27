@@ -115,12 +115,16 @@ const SECTION_BRIDGE_SCRIPT = `<script data-minerva-bridge="true">(function(){
   window.addEventListener('message', function(ev){
     var d = ev.data;
     if(!d || typeof d !== 'object') return;
+    if(d.type === 'minerva:print'){
+      window.print();
+      return;
+    }
     if(d.type === 'minerva:scrollTo' && d.sectionId){
       var target = findTarget(d.sectionId);
       if(target){
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         var prev = target.style.outline;
-        target.style.outline = '2px solid #b4691e';
+        target.style.outline = '2px solid #00A6E2';
         target.style.outlineOffset = '4px';
         setTimeout(function(){ target.style.outline = prev; }, 1400);
       }

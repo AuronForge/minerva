@@ -115,28 +115,34 @@ flowchart LR
 </main>`,
     css: `* { box-sizing: border-box; }
 body {
-  margin: 0; font-family: "Segoe UI", system-ui, sans-serif;
-  background: linear-gradient(150deg, #faf8f4, #efe6d8); color: #1a1815;
+  margin: 0; font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  background: #f5f6f8;
+  background-image: linear-gradient(to right, rgba(0, 107, 149, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 107, 149, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  color: #101419;
   padding: 28px 16px 64px;
 }
-.page { max-width: 720px; margin: 0 auto; display: grid; gap: 22px; }
+.page { max-width: 720px; margin: 0 auto; display: grid; gap: 20px; }
 .card {
-  background: #fff; border: 1px solid #e6e0d4; border-radius: 20px;
-  padding: 28px; box-shadow: 0 18px 44px rgba(26,24,21,0.06);
+  background: #ffffff; border: 1px solid #d8dee6; border-radius: 14px;
+  padding: 28px; box-shadow: 0 8px 24px rgba(16, 20, 25, 0.06);
 }
 .pill {
-  display: inline-block; font-size: 12px; font-weight: 600; color: #a65d1a;
-  background: #f7ebd9; padding: 4px 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; color: #006b95;
+  background: #eaf8ff; border: 1px solid #a9e4ff; padding: 4px 12px; border-radius: 999px;
 }
-h1, h2 { font-family: Georgia, serif; margin: 12px 0 8px; }
-.sub { margin: 0; color: #625b50; font-size: 14px; line-height: 1.6; }
+.pill::before { content: ""; width: 7px; height: 7px; background: #ffc400; transform: rotate(45deg); display: inline-block; }
+h1, h2 { font-family: "Inter", system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; margin: 12px 0 8px; color: #101419; }
+.sub { margin: 0; color: #4b586a; font-size: 14px; line-height: 1.6; }
 .grid { display: grid; gap: 16px; margin-top: 16px; }
-label { display: grid; gap: 8px; font-size: 13px; color: #4a453d; }
-input[type=range] { accent-color: #a65d1a; width: 100%; }
+label { display: grid; gap: 8px; font-size: 13px; color: #4b586a; }
+label strong { color: #0b3a50; font-variant-numeric: tabular-nums; }
+input[type=range] { accent-color: #006b95; width: 100%; }
 .result { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
-.result > div { background: #faf8f4; border: 1px solid #e6e0d4; border-radius: 14px; padding: 18px; }
-.result span { display: block; font-size: 12px; color: #625b50; margin-bottom: 6px; }
-.result strong { font-size: 26px; color: #1e3a5f; font-variant-numeric: tabular-nums; }`,
+.result > div { background: #101419; border: 1px solid #344152; border-top: 3px solid #ffc400; border-radius: 12px; padding: 18px; }
+.result span { display: block; font-size: 12px; color: #8b98a8; margin-bottom: 6px; }
+.result strong { font-size: 26px; color: #71d1f6; font-variant-numeric: tabular-nums; }`,
     js: `const $ = (id) => document.getElementById(id);
 function calc() {
   const h = Number($("hours").value);

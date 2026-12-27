@@ -1,8 +1,10 @@
 import type {
   ArtifactAccessMode,
+  ArtifactComment,
   ArtifactRecord,
   ArtifactType,
   ArtifactVersion,
+  CommentStatus,
   PermissionEntry,
   PermissionRole,
   ProjectRecord,
@@ -43,6 +45,8 @@ export interface UpdateProjectPatch {
   name?: string;
   description?: string | null;
   clientName?: string | null;
+  clientLogoUrl?: string | null;
+  brandColor?: string | null;
   updatedAt: string;
 }
 
@@ -95,4 +99,19 @@ export interface DatabaseAdapter {
     publishedByEmail: string,
     publishedAt: string
   ): Promise<ArtifactVersion | null>;
+
+  // Comments (US-19 / US-21)
+  listComments(
+    artifactId: string,
+    filter?: { version?: string; status?: CommentStatus; sectionId?: string }
+  ): Promise<ArtifactComment[]>;
+  getCommentById(commentId: string): Promise<ArtifactComment | null>;
+  createComment(comment: ArtifactComment): Promise<ArtifactComment>;
+  updateCommentStatus(
+    commentId: string,
+    status: CommentStatus,
+    resolvedByEmail: string | null,
+    resolvedAt: string | null
+  ): Promise<ArtifactComment | null>;
+  deleteComment(commentId: string): Promise<boolean>;
 }

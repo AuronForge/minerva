@@ -11,6 +11,11 @@ export interface MinervaConfig {
   resendApiKey: string | null;
   emailFrom: string;
   devOtpPreview: boolean;
+  googleClientId: string | null;
+  googleClientSecret: string | null;
+  microsoftClientId: string | null;
+  microsoftClientSecret: string | null;
+  microsoftTenantId: string;
   maxBundleBytes: number;
   maxFileBytes: number;
 }
@@ -42,6 +47,11 @@ export function getConfig(): MinervaConfig {
     resendApiKey: process.env.RESEND_API_KEY?.trim() || null,
     emailFrom: process.env.MINERVA_EMAIL_FROM || "Minerva · AuronForge <no-reply@auronforge.local>",
     devOtpPreview: process.env.MINERVA_DEV_OTP_PREVIEW === "true" || process.env.NODE_ENV !== "production",
+    googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || null,
+    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || null,
+    microsoftClientId: process.env.MICROSOFT_CLIENT_ID?.trim() || null,
+    microsoftClientSecret: process.env.MICROSOFT_CLIENT_SECRET?.trim() || null,
+    microsoftTenantId: process.env.MICROSOFT_TENANT_ID?.trim() || "common",
     maxBundleBytes: Number(process.env.MINERVA_MAX_BUNDLE_BYTES || 25 * 1024 * 1024),
     maxFileBytes: Number(process.env.MINERVA_MAX_FILE_BYTES || 10 * 1024 * 1024),
   };

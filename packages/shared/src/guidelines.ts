@@ -1,14 +1,12 @@
 /**
- * Official AuronForge Authoring Guidelines exposed via MCP Resources & Prompts.
- * Ensures AI-generated dashboards, analyses, proposals, and docs look great on
- * Desktop, Mobile, and Tablet and integrate natively with Minerva's Section Deep-Links
- * and Presentation Mode.
+ * Official Minerva by AuronForge Authoring Guidelines (Direction A — Prisma Editorial Tech)
+ * exposed via MCP Resources & Prompts.
  */
 export const AURONFORGE_GUIDELINES_URI = "minerva://guidelines/auronforge";
 
-export const AURONFORGE_AUTHORING_GUIDELINES = `# AuronForge · Minerva Authoring Guidelines
+export const AURONFORGE_AUTHORING_GUIDELINES = `# Minerva by AuronForge · Authoring Guidelines (Prisma Editorial Tech)
 
-Use estas convenções ao gerar artefatos (dashboards interativos, análises, propostas comerciais ou documentações) para publicação no **Minerva (Hub AuronForge)**:
+Use estas convenções ao gerar artefatos (dashboards interativos, análises, propostas comerciais ou documentações) para publicação no **Minerva by AuronForge**:
 
 ## 1. Seções Ancoráveis (Obrigatório para Links Diretos e Modo Apresentação)
 O Minerva extrai automaticamente as seções do artefato para permitir **Links Diretos para WhatsApp (\`/a/slug#secao\`)** e navegação no **Modo Apresentação (\`←\` / \`→\`)**.
@@ -33,11 +31,20 @@ Parceiros e clientes frequentemente abrem links recebidos no WhatsApp pelo celul
 - Use grids fluidos (\`grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))\`) e \`overflow-x: auto\` em tabelas largas.
 - Evite larguras fixas (\`width: 1200px\`) e garanta contraste legível e botões amigáveis ao toque (mínimo 40px de altura).
 
-## 3. Identidade Visual AuronForge (Sugerida para Propostas & Dashboards)
-- **Superfícies claras:** Fundo \`#FAF8F4\`, Card \`#FFFFFF\`, Borda \`#E6E0D4\`, Texto \`#1A1815\`, Texto secundário \`#625B50\`.
-- **Acentos:** Âmbar AuronForge \`#B4691E\` (primário), Índigo Profundo \`#1E3A5F\` (dados/gráficos), Verde Sucesso \`#147047\`.
-- **Tipografia:** Títulos com serif editorial (\`Georgia, "Iowan Old Style", serif\`), corpo limpo (\`"Segoe UI", system-ui, sans-serif\`) e números tabulares (\`font-variant-numeric: tabular-nums\`).
-- **Auto-contido:** Evite depender de CDNs externos instáveis quando puder usar CSS/SVG/Canvas nativo; se precisar de gráficos leves, SVG inline ou Canvas responsivo carregam instantaneamente no celular.
+## 3. Identidade Visual Oficial · Prisma Editorial Tech (AuronForge DNA)
+- **Light Mode (padrão para propostas e leitura executiva):**
+  - Fundo: \`#F5F6F8\` (\`--paper\`) · Card: \`#FFFFFF\` · Elevado: \`#EBEEF3\` · Borda: \`#D8DEE6\`
+  - Texto principal: \`#101419\` (\`--ink\`) · Secundário: \`#4B586A\` · Muted: \`#647286\`
+  - Ação / Primário: Petrol \`#006B95\` (hover \`#075675\`), soft \`#EAF8FF\`
+- **Dark Mode (dashboards analíticos e apresentação):**
+  - Fundo: \`#101419\` · Card: \`#171E26\` · Elevado: \`#202C3B\` · Borda: \`#344152\`
+  - Texto principal: \`#F5F6F8\` · Secundário: \`#B8C2CE\`
+  - Acento: Cyan \`#71D1F6\` / \`#00A6E2\`
+- **Semântica & Destaque Institucional:**
+  - Destaque AuronForge Gold: \`#FFC400\` (use com parcimônia como ponto focal / selo)
+  - Publicado / Sucesso: \`#10B981\` · Rascunho / Alerta: \`#F59E0B\` · Perigo: \`#EF4444\`
+- **Tipografia:** \`Inter, system-ui, sans-serif\` com títulos bold de tracking apertado (\`-0.03em\` / \`-0.045em\`) + \`JetBrains Mono\` para códigos/versões e \`font-variant-numeric: tabular-nums\` em números.
+- **Auto-contido:** prefira CSS/SVG/Canvas nativo sem depender de CDNs externos instáveis.
 
 ## 4. Curadoria & Versionamento SemVer
 - Toda publicação feita via MCP entra automaticamente como **Rascunho (draft)** para revisão/curadoria antes de ficar visível para clientes.

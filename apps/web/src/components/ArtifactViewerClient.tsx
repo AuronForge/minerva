@@ -1,7 +1,8 @@
 "use client";
 
-import type { AccessRole, ArtifactVersion, PublicArtifactSummary } from "@minerva/shared";
+import type { AccessRole, ArtifactVersion, PublicArtifactSummary, SessionUser } from "@minerva/shared";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -12,29 +13,42 @@ import {
   ExternalLink,
   FileText,
   FolderKanban,
+  GitCompareArrows,
   Globe,
   Link2,
   ListTree,
   Lock,
+  MessageSquare,
   MonitorPlay,
+  Network,
   Plus,
+  Printer,
+  ShieldAlert,
+  ShieldCheck,
+  Table2,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CommentsDrawer } from "./CommentsDrawer";
+import { DataTableViewer } from "./DataTableViewer";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { MermaidCanvasViewer } from "./MermaidCanvasViewer";
 import { MinervaLogo } from "./Navbar";
 import { ThemeToggle } from "./ThemeToggle";
+import { VersionDiffModal } from "./VersionDiffModal";
 
 interface ArtifactViewerClientProps {
   artifact: PublicArtifactSummary;
   versions: ArtifactVersion[];
   activeVersion: ArtifactVersion;
+  user: SessionUser | null;
   role: AccessRole;
   canPublish: boolean;
   iframeSrc?: string;
   markdownContent?: string;
+  textContent?: string;
   rawDownloadUrl: string;
 }
 
@@ -42,23 +56,60 @@ export function ArtifactViewerClient({
   artifact,
   versions,
   activeVersion,
+  user,
   role,
   canPublish,
   iframeSrc,
   markdownContent,
+  textContent,
   rawDownloadUrl,
 }: ArtifactViewerClientProps) {
   const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const sections = activeVersion.sections || [];
+  const quality = activeVersion.quality ?? null;
+
+  // Detect Markdown Slide Deck when separated by horizontal rule "---"
+  const markdownSlides = useMemo(() => {
+    if (artifact.type !== "markdown" || !markdownContent) return [];
+    const parts = markdownContent
+      .split(/\r?\n---\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return parts.length >= 2 ? parts : [];
+  }, [artifact.type, markdownContent]);
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedSectionId, setCopiedSectionId] = useState<string | null>(null);
   const [presentationMode, setPresentationMode] = useState(false);
+  const [slideDeckActive, setSlideDeckActive] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
   const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentTargetSection, setCommentTargetSection] = useState<string | null>(null);
+  const [openCommentsCount, setOpenCommentsCount] = useState<number>(0);
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const [diffOpen, setDiffOpen] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(sections[0]?.id ?? null);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/artifacts/${encodeURIComponent(artifact.slug)}/comments?status=open`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { openCount?: number } | null) => {
+        if (data && typeof data.openCount === "number") setOpenCommentsCount(data.openCount);
+      })
+      .catch(() => {});
+  }, [artifact.slug]);
+
+  function handleExportPdf() {
+    if (artifact.type === "html") {
+      iframeRef.current?.contentWindow?.postMessage({ type: "minerva:print" }, "*");
+    } else {
+      window.print();
+    }
+  }
 
   const navigateToSection = useCallback(
     (sectionId: string) => {
@@ -128,8 +179,26 @@ export function ArtifactViewerClient({
       }
       if ((ev.key === "f" || ev.key === "F") && !ev.ctrlKey && !ev.metaKey) {
         ev.preventDefault();
-        setPresentationMode((v) => !v);
+        setPresentationMode((v) => {
+          const next = !v;
+          if (next && markdownSlides.length >= 2) {
+            setSlideDeckActive(true);
+            setSlideIndex(0);
+          }
+          return next;
+        });
         return;
+      }
+      if (presentationMode && slideDeckActive && markdownSlides.length >= 2) {
+        if (ev.key === "ArrowRight" || ev.key === "PageDown" || ev.key === " ") {
+          ev.preventDefault();
+          setSlideIndex((i) => Math.min(markdownSlides.length - 1, i + 1));
+          return;
+        } else if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
+          ev.preventDefault();
+          setSlideIndex((i) => Math.max(0, i - 1));
+          return;
+        }
       }
       if (presentationMode && sections.length > 0) {
         const idx = Math.max(0, sections.findIndex((s) => s.id === activeSectionId));
@@ -146,7 +215,7 @@ export function ArtifactViewerClient({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [presentationMode, sections, activeSectionId, navigateToSection]);
+  }, [presentationMode, slideDeckActive, markdownSlides.length, sections, activeSectionId, navigateToSection]);
 
   async function copyShareLink() {
     await navigator.clipboard.writeText(window.location.href).catch(() => {});
@@ -184,7 +253,7 @@ export function ArtifactViewerClient({
         <Globe className="h-3 w-3 text-[var(--success)]" /> Público
       </span>
     ) : artifact.accessMode === "restricted" ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--accent)]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--restricted-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--restricted)]">
         <Lock className="h-3 w-3" /> Restrito
       </span>
     ) : (
@@ -195,12 +264,17 @@ export function ArtifactViewerClient({
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)]">
+      {/* Co-branding Accent Stripe (US-22) */}
+      {!presentationMode && artifact.projectBrandColor && (
+        <div className="no-print h-1 w-full" style={{ backgroundColor: artifact.projectBrandColor }} />
+      )}
+
       {/* Curation Draft Banner */}
       {!presentationMode && activeVersion.status === "draft" && (
-        <div className="border-b border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5">
+        <div className="no-print border-b border-[var(--draft)]/35 bg-[var(--draft-soft)] px-4 py-2.5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-[var(--fg)]">
-              <span className="rounded-md bg-[var(--accent)] px-2 py-0.5 font-mono font-semibold text-white">
+              <span className="rounded-md bg-[var(--draft)] px-2 py-0.5 font-mono font-semibold text-[#101419]">
                 RASCUNHO · v{activeVersion.version}
               </span>
               <span>
@@ -208,18 +282,82 @@ export function ArtifactViewerClient({
                 {artifact.publishedVersion ? `v${artifact.publishedVersion}` : "nada até a aprovação"}.
               </span>
             </div>
-            {canPublish && (
-              <button
-                type="button"
-                onClick={handleApprovePublish}
-                disabled={publishing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {publishing ? "Publicando..." : `Aprovar e Publicar v${activeVersion.version}`}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {quality && (
+                <button
+                  type="button"
+                  onClick={() => setQualityOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                    quality.status === "error"
+                      ? "border-[var(--danger)]/50 bg-[var(--danger-soft)] text-[var(--danger)]"
+                      : quality.status === "warn"
+                        ? "border-[var(--draft)]/50 bg-[var(--surface)] text-[var(--draft)]"
+                        : "border-[var(--success)]/40 bg-[var(--success-soft)] text-[var(--success)]"
+                  }`}
+                >
+                  {quality.status === "error" ? (
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                  ) : quality.status === "warn" ? (
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                  ) : (
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  )}
+                  Quality Gate: {quality.score}/100
+                </button>
+              )}
+
+              {versions.length >= 2 && (role === "owner" || role === "editor") && (
+                <button
+                  type="button"
+                  onClick={() => setDiffOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--fg)] hover:border-[var(--mcp)] cursor-pointer"
+                >
+                  <GitCompareArrows className="h-3.5 w-3.5 text-[var(--mcp)]" />
+                  Comparar Diff
+                </button>
+              )}
+
+              {canPublish && (
+                <button
+                  type="button"
+                  onClick={handleApprovePublish}
+                  disabled={publishing}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--success)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {publishing ? "Publicando..." : `Aprovar e Publicar v${activeVersion.version}`}
+                </button>
+              )}
+            </div>
           </div>
+          {qualityOpen && quality && (
+            <div className="mx-auto mt-3 max-w-7xl rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+              {quality.checks.map((c) => (
+                <div
+                  key={c.id}
+                  className={`rounded-lg border p-2.5 ${
+                    c.severity === "error"
+                      ? "border-[var(--danger)]/40 bg-[var(--danger-soft)]"
+                      : c.severity === "warn"
+                        ? "border-[var(--draft)]/40 bg-[var(--draft-soft)]"
+                        : "border-[var(--border)] bg-[var(--bg)]"
+                  }`}
+                >
+                  <div className="font-semibold text-[var(--fg)] flex items-center gap-1.5">
+                    {c.severity === "error" ? (
+                      <ShieldAlert className="h-3.5 w-3.5 text-[var(--danger)] shrink-0" />
+                    ) : c.severity === "warn" ? (
+                      <AlertTriangle className="h-3.5 w-3.5 text-[var(--draft)] shrink-0" />
+                    ) : (
+                      <ShieldCheck className="h-3.5 w-3.5 text-[var(--success)] shrink-0" />
+                    )}
+                    <span>{c.label}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[var(--fg-muted)] leading-relaxed">{c.detail}</p>
+                </div>
+              ))}
+            </div>
+          )}
           {publishError && (
             <p className="mx-auto mt-1 max-w-7xl text-xs font-medium text-[var(--danger)]">{publishError}</p>
           )}
@@ -233,12 +371,28 @@ export function ArtifactViewerClient({
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <Link
                 href="/"
-                title="Voltar para Minerva · AuronForge"
+                title="Voltar para Minerva by AuronForge"
                 className="flex items-center gap-2 shrink-0 hover:opacity-80"
               >
-                <MinervaLogo size={24} />
-                <span className="hidden sm:inline font-serif text-lg text-[var(--fg)]">Minerva</span>
+                <MinervaLogo size={26} />
+                <span className="hidden sm:inline font-sans text-base font-bold tracking-[-0.04em] text-[var(--fg)]">
+                  Minerva
+                </span>
               </Link>
+
+              {(artifact.projectClientLogoUrl || artifact.projectClientName) && (
+                <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--fg)] shrink-0">
+                  {artifact.projectClientLogoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={artifact.projectClientLogoUrl}
+                      alt={artifact.projectClientName || "Cliente"}
+                      className="h-4 w-4 rounded-xs object-contain"
+                    />
+                  )}
+                  <span>{artifact.projectClientName}</span>
+                </div>
+              )}
 
               {artifact.projectSlug && (
                 <>
@@ -259,6 +413,10 @@ export function ArtifactViewerClient({
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--bg-subtle)] text-[var(--accent)]">
                   {artifact.type === "html" ? (
                     <Code2 className="h-3.5 w-3.5" />
+                  ) : artifact.type === "mermaid" ? (
+                    <Network className="h-3.5 w-3.5" />
+                  ) : artifact.type === "data" ? (
+                    <Table2 className="h-3.5 w-3.5" />
                   ) : (
                     <FileText className="h-3.5 w-3.5" />
                   )}
@@ -288,15 +446,70 @@ export function ArtifactViewerClient({
                 </button>
               )}
 
+              {/* Diff button in header when >= 2 versions */}
+              {versions.length >= 2 && (role === "owner" || role === "editor") && (
+                <button
+                  type="button"
+                  onClick={() => setDiffOpen(true)}
+                  title="Comparar diferenças entre versões SemVer"
+                  className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--mcp)] cursor-pointer"
+                >
+                  <GitCompareArrows className="h-3.5 w-3.5 text-[var(--mcp)]" />
+                  <span className="hidden lg:inline">Diff</span>
+                </button>
+              )}
+
+              {/* Comments Drawer Button (Priority #3 — US-19) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCommentTargetSection(null);
+                  setCommentsOpen(true);
+                }}
+                title="Comentários e anotações para reunião"
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  commentsOpen
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
+                }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span className="hidden md:inline">Comentários</span>
+                {openCommentsCount > 0 && (
+                  <span className="rounded-full bg-[var(--draft-soft)] px-1.5 py-0.2 font-mono text-[10px] font-bold text-[var(--draft)]">
+                    {openCommentsCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Executive PDF Export Button (Priority #4 — US-20) */}
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                title="Exportar para PDF / Imprimir limpo"
+                className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+              >
+                <Printer className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+                <span className="hidden xl:inline">PDF</span>
+              </button>
+
               {/* Presentation Mode Button (Priority #2) */}
               <button
                 type="button"
-                onClick={() => setPresentationMode(true)}
+                onClick={() => {
+                  setPresentationMode(true);
+                  if (markdownSlides.length >= 2) {
+                    setSlideDeckActive(true);
+                    setSlideIndex(0);
+                  }
+                }}
                 title="Modo Apresentação (atalho: F)"
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
               >
                 <MonitorPlay className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span className="hidden md:inline">Apresentar</span>
+                <span className="hidden md:inline">
+                  {markdownSlides.length >= 2 ? `Slides (${markdownSlides.length})` : "Apresentar"}
+                </span>
               </button>
 
               {/* SemVer Version Switcher */}
@@ -336,7 +549,7 @@ export function ArtifactViewerClient({
                 type="button"
                 onClick={copyShareLink}
                 title="Copiar link"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-2.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-2.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
               >
                 {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span className="hidden sm:inline">{copiedLink ? "Copiado" : "Link"}</span>
@@ -407,6 +620,18 @@ export function ArtifactViewerClient({
                     </button>
                     <button
                       type="button"
+                      onClick={() => {
+                        setSectionsOpen(false);
+                        setCommentTargetSection(s.id);
+                        setCommentsOpen(true);
+                      }}
+                      title={`Comentar na seção "${s.title}"`}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer shrink-0"
+                    >
+                      <MessageSquare className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => copySectionLink(s.id)}
                       title={`Copiar /a/${artifact.slug}#${s.id}`}
                       className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] font-normal text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer shrink-0"
@@ -431,10 +656,41 @@ export function ArtifactViewerClient({
         </div>
       )}
 
-      {/* Presentation Mode Floating Controls (Priority #2) */}
+      {/* Presentation Mode Floating Controls (Priority #2 + Slides Deck) */}
       {presentationMode && (
         <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)]/95 px-3 py-1.5 shadow-xl backdrop-blur-md max-w-[95vw]">
-          {sections.length > 0 && (
+          {slideDeckActive && markdownSlides.length >= 2 ? (
+            <>
+              <button
+                type="button"
+                disabled={slideIndex <= 0}
+                onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
+                title="Slide anterior (←)"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--fg)] hover:bg-[var(--bg-subtle)] disabled:opacity-35 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="px-2.5 text-xs font-mono font-semibold text-[var(--fg)]">
+                Slide {slideIndex + 1} / {markdownSlides.length}
+              </div>
+              <button
+                type="button"
+                disabled={slideIndex >= markdownSlides.length - 1}
+                onClick={() => setSlideIndex((i) => Math.min(markdownSlides.length - 1, i + 1))}
+                title="Próximo slide (→)"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--fg)] hover:bg-[var(--bg-subtle)] disabled:opacity-35 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlideDeckActive(false)}
+                className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+              >
+                Rolagem
+              </button>
+            </>
+          ) : sections.length > 0 ? (
             <>
               <button
                 type="button"
@@ -471,6 +727,16 @@ export function ArtifactViewerClient({
                 <ChevronRight className="h-4 w-4" />
               </button>
 
+              {markdownSlides.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setSlideDeckActive(true)}
+                  className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] text-[var(--accent)] cursor-pointer"
+                >
+                  Deck
+                </button>
+              )}
+
               <div className="h-4 w-px bg-[var(--border)] mx-0.5" />
 
               {currentSection && (
@@ -488,13 +754,16 @@ export function ArtifactViewerClient({
                 </button>
               )}
             </>
-          )}
+          ) : null}
 
           <button
             type="button"
-            onClick={() => setPresentationMode(false)}
+            onClick={() => {
+              setPresentationMode(false);
+              setSlideDeckActive(false);
+            }}
             title="Sair do Modo Apresentação (Esc)"
-            className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
             <span>Sair</span>
@@ -532,6 +801,26 @@ export function ArtifactViewerClient({
               presentationMode ? "py-12 sm:py-16 pb-24" : "py-8 sm:py-12"
             }`}
           >
+            {/* Print-Only Executive Header (US-20 & US-22) */}
+            <div className="print-only mb-6 pb-4 border-b border-[#d8dee6]">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "10pt", color: "#4b586a" }}>
+                <span>
+                  <strong>Minerva</strong> by AuronForge
+                  {artifact.projectClientName ? ` × ${artifact.projectClientName}` : ""}
+                </span>
+                <span>
+                  v{activeVersion.version} · {activeVersion.createdAt.slice(0, 10).split("-").reverse().join("/")}
+                </span>
+              </div>
+              <div style={{ fontSize: "20pt", fontWeight: 700, marginTop: "6px", color: "#101419" }}>
+                {artifact.title}
+              </div>
+              {artifact.description && (
+                <div style={{ fontSize: "10.5pt", color: "#4b586a", marginTop: "4px" }}>
+                  {artifact.description}
+                </div>
+              )}
+            </div>
             {artifact.description && !presentationMode && (
               <div
                 className={`mx-auto mb-8 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-sm text-[var(--fg-muted)] ${
@@ -542,21 +831,37 @@ export function ArtifactViewerClient({
               </div>
             )}
 
-            <MarkdownRenderer
-              content={markdownContent ?? ""}
-              sections={sections}
-              activeSectionId={activeSectionId}
-              showToc={!presentationMode}
-              onSelectSection={navigateToSection}
-              onCopySection={copySectionLink}
-            />
+            {artifact.type === "mermaid" ? (
+              <MermaidCanvasViewer source={textContent ?? ""} title={artifact.title} />
+            ) : artifact.type === "data" ? (
+              <DataTableViewer content={textContent ?? ""} fileName={activeVersion.entryFile} />
+            ) : presentationMode && slideDeckActive && markdownSlides.length >= 2 ? (
+              <div className="mx-auto flex min-h-[75vh] max-w-4xl items-center justify-center">
+                <div className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 sm:p-14 shadow-lg">
+                  <MarkdownRenderer
+                    content={markdownSlides[slideIndex] || ""}
+                    showToc={false}
+                  />
+                </div>
+              </div>
+            ) : (
+              <MarkdownRenderer
+                content={markdownContent ?? ""}
+                sections={sections}
+                activeSectionId={activeSectionId}
+                showToc={!presentationMode}
+                onSelectSection={navigateToSection}
+                onCopySection={copySectionLink}
+              />
+            )}
           </main>
 
           {!presentationMode && (
             <footer className="w-full border-t border-[var(--border)] bg-[var(--surface)]/60">
               <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[var(--fg-subtle)] sm:px-6">
                 <span>
-                  <strong className="text-[var(--fg-muted)]">AuronForge · Minerva</strong> · v
+                  <strong className="text-[var(--fg-muted)]">Minerva</strong>{" "}
+                  <span className="text-[var(--fg-subtle)]">by AuronForge</span> · v
                   {activeVersion.version} (
                   {activeVersion.status === "published" ? "Publicado" : "Rascunho"}) ·{" "}
                   {activeVersion.createdAt.slice(0, 10).split("-").reverse().join("/")}
@@ -577,6 +882,37 @@ export function ArtifactViewerClient({
             </footer>
           )}
         </>
+      )}
+
+      {diffOpen && versions.length >= 2 && (
+        <VersionDiffModal
+          slug={artifact.slug}
+          versions={versions}
+          initialFrom={
+            artifact.publishedVersion && artifact.publishedVersion !== activeVersion.version
+              ? artifact.publishedVersion
+              : versions.find((v) => v.version !== activeVersion.version)?.version || versions[1].version
+          }
+          initialTo={activeVersion.version}
+          onClose={() => setDiffOpen(false)}
+        />
+      )}
+
+      {commentsOpen && (
+        <CommentsDrawer
+          slug={artifact.slug}
+          activeVersion={activeVersion.version}
+          sections={sections}
+          initialSectionId={commentTargetSection}
+          user={user}
+          role={role}
+          onSelectSection={(secId) => {
+            setCommentsOpen(false);
+            navigateToSection(secId);
+          }}
+          onOpenCountChange={setOpenCommentsCount}
+          onClose={() => setCommentsOpen(false)}
+        />
       )}
     </div>
   );

@@ -23,12 +23,15 @@ import {
   type PublicArtifactSummary,
   type PublishArtifactInput,
   type PublishArtifactResult,
+  type QualityReport,
   type SessionUser,
   type UpdateArtifactInput,
 } from "@minerva/shared";
 import { resolveHighestPermissionRole } from "./auth";
 import { getConfig } from "./config";
 import { getDb } from "./db";
+import { sendPermissionInviteEmail, sendVersionPublishedEmail } from "./email";
+import { analyzeArtifactQuality } from "./quality";
 import { extractHtmlSections, extractMarkdownSections } from "./sections";
 import { deleteArtifactStorage, readVersionFile, saveVersionFiles, type PreparedFile } from "./storage";
 
@@ -38,6 +41,9 @@ export function toPublicSummary(
     baseUrl?: string;
     projectSlug?: string | null;
     projectName?: string | null;
+    projectClientName?: string | null;
+    projectClientLogoUrl?: string | null;
+    projectBrandColor?: string | null;
     myRole?: AccessRole | null;
   } = {}
 ): PublicArtifactSummary {
@@ -51,6 +57,9 @@ export function toPublicSummary(
     projectId: record.projectId,
     projectSlug: options.projectSlug ?? null,
     projectName: options.projectName ?? null,
+    projectClientName: options.projectClientName ?? null,
+    projectClientLogoUrl: options.projectClientLogoUrl ?? null,
+    projectBrandColor: options.projectBrandColor ?? null,
     ownerEmail: record.ownerEmail,
     slug: record.slug,
     title: record.title,
@@ -164,13 +173,20 @@ function inferType(input: ParsedPublishArtifactInput, filePaths: string[]): Arti
     const ext = getExtension(entry);
     if (ext === ".md" || ext === ".markdown") return "markdown";
     if (ext === ".html" || ext === ".htm") return "html";
+    if (ext === ".mmd" || ext === ".mermaid") return "mermaid";
+    if (ext === ".csv" || ext === ".tsv" || ext === ".json") return "data";
   }
   if (filePaths.some((p) => /\.(html|htm)$/i.test(p))) return "html";
   if (filePaths.some((p) => /\.(md|markdown)$/i.test(p))) return "markdown";
+  if (filePaths.some((p) => /\.(mmd|mermaid)$/i.test(p))) return "mermaid";
+  if (filePaths.some((p) => /\.(csv|tsv|json)$/i.test(p))) return "data";
   if (typeof input.content === "string") {
     const trimmed = input.content.trim();
     if (/^<!doctype\s+html/i.test(trimmed) || /^<html[\s>]/i.test(trimmed) || /^<(div|section|main|canvas|svg|style|script)[\s>]/i.test(trimmed)) {
       return "html";
+    }
+    if (/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|gantt|pie|mindmap|timeline)\b/i.test(trimmed)) {
+      return "mermaid";
     }
     return "markdown";
   }
@@ -198,6 +214,12 @@ function resolveEntryFile(
       filePaths[0]
     );
   }
+  if (type === "mermaid") {
+    return filePaths.find((p) => /\.(mmd|mermaid)$/i.test(p)) || filePaths[0];
+  }
+  if (type === "data") {
+    return filePaths.find((p) => /\.(csv|tsv|json)$/i.test(p)) || filePaths[0];
+  }
   return (
     filePaths.find((p) => p.toLowerCase() === "readme.md") ||
     filePaths.find((p) => p.toLowerCase() === "index.md") ||
@@ -211,6 +233,7 @@ function buildPreparedFiles(input: ParsedPublishArtifactInput): {
   type: ArtifactType;
   entryFile: string;
   sections: ArtifactSection[];
+  quality: QualityReport;
 } {
   const config = getConfig();
   const prepared: PreparedFile[] = [];
@@ -243,6 +266,20 @@ function buildPreparedFiles(input: ParsedPublishArtifactInput): {
         path: mdPath,
         buffer: Buffer.from(input.content, "utf-8"),
         mimeType: "text/markdown; charset=utf-8",
+      });
+    } else if (type === "mermaid") {
+      const mmdPath = input.entryFile ? sanitizeArtifactPath(input.entryFile) : "diagram.mmd";
+      prepared.push({
+        path: mmdPath,
+        buffer: Buffer.from(input.content, "utf-8"),
+        mimeType: "text/vnd.mermaid; charset=utf-8",
+      });
+    } else if (type === "data") {
+      const dataPath = input.entryFile ? sanitizeArtifactPath(input.entryFile) : "data.json";
+      prepared.push({
+        path: dataPath,
+        buffer: Buffer.from(input.content, "utf-8"),
+        mimeType: guessMimeType(dataPath),
       });
     } else {
       let extraHead = "";
@@ -290,9 +327,14 @@ function buildPreparedFiles(input: ParsedPublishArtifactInput): {
   const entryBuf = prepared.find((f) => f.path === entryFile)?.buffer;
   const entryText = entryBuf ? entryBuf.toString("utf-8") : "";
   const sections =
-    type === "markdown" ? extractMarkdownSections(entryText) : extractHtmlSections(entryText);
+    type === "markdown"
+      ? extractMarkdownSections(entryText)
+      : type === "html"
+        ? extractHtmlSections(entryText)
+        : [];
+  const quality = analyzeArtifactQuality(prepared, type, entryFile, sections);
 
-  return { files: prepared, type, entryFile, sections };
+  return { files: prepared, type, entryFile, sections, quality };
 }
 
 export async function publishArtifact(
@@ -304,7 +346,7 @@ export async function publishArtifact(
   const db = await getDb();
   const baseUrl = (options.baseUrl || getConfig().baseUrl).replace(/\/+$/, "");
 
-  const { files, type, entryFile, sections } = buildPreparedFiles(input);
+  const { files, type, entryFile, sections, quality } = buildPreparedFiles(input);
   const now = new Date().toISOString();
   const cleanLabels = Array.from(
     new Set(input.labels.map((l) => l.trim().toLowerCase()).filter(Boolean))
@@ -418,6 +460,7 @@ export async function publishArtifact(
     entryFile,
     changelog: input.changelog ?? (isNewVersion ? `Versão ${versionStr}` : "Versão inicial"),
     sections,
+    quality,
     totalBytes,
     fileCount: storedFiles.length,
     files: storedFiles,
@@ -475,11 +518,31 @@ export async function approveAndPublishVersion(
   if (!updated) throw new Error("Falha ao atualizar versão publicada do artefato.");
 
   const proj = updated.projectId ? await db.getProjectById(updated.projectId) : null;
+  const directPerms = await db.listArtifactPermissions(updated.id);
+  const projPerms = updated.projectId ? await db.listProjectPermissions(updated.projectId) : [];
+  const baseUrl = (baseUrlOverride || getConfig().baseUrl).replace(/\/+$/, "");
+
+  await sendVersionPublishedEmail({
+    recipients: [
+      updated.ownerEmail,
+      ...directPerms.map((p) => p.emailOrDomain),
+      ...projPerms.map((p) => p.emailOrDomain),
+    ],
+    artifactTitle: updated.title,
+    artifactUrl: `${baseUrl}/a/${updated.slug}?v=${versionStr}`,
+    version: versionStr,
+    changelog: publishedVer.changelog,
+    publishedBy: actor.email,
+  });
+
   return {
     artifact: toPublicSummary(updated, {
       baseUrl: baseUrlOverride,
       projectSlug: proj?.slug ?? null,
       projectName: proj?.name ?? null,
+      projectClientName: proj?.clientName ?? null,
+      projectClientLogoUrl: proj?.clientLogoUrl ?? null,
+      projectBrandColor: proj?.brandColor ?? null,
       myRole: role,
     }),
     version: publishedVer,
@@ -543,6 +606,9 @@ export async function listArtifactsForUser(
         baseUrl: options.baseUrl,
         projectSlug: proj?.slug ?? null,
         projectName: proj?.name ?? null,
+        projectClientName: proj?.clientName ?? null,
+        projectClientLogoUrl: proj?.clientLogoUrl ?? null,
+        projectBrandColor: proj?.brandColor ?? null,
         myRole: role,
       })
     );
@@ -588,6 +654,9 @@ export async function getArtifactDetailForUser(
         baseUrl: baseUrlOverride,
         projectSlug: proj?.slug ?? null,
         projectName: proj?.name ?? null,
+        projectClientName: proj?.clientName ?? null,
+        projectClientLogoUrl: proj?.clientLogoUrl ?? null,
+        projectBrandColor: proj?.brandColor ?? null,
         myRole: role,
       }),
       versions: visibleVersions,
@@ -678,12 +747,23 @@ export async function grantArtifactPermission(
     throw new Error("Apenas o dono do artefato pode conceder permissões.");
   }
   const input = grantPermissionSchema.parse(rawInput);
-  return db.upsertArtifactPermission(existing.id, {
+  const entry = await db.upsertArtifactPermission(existing.id, {
     id: crypto.randomUUID(),
     emailOrDomain: input.emailOrDomain,
     role: input.role,
     createdAt: new Date().toISOString(),
   });
+
+  await sendPermissionInviteEmail({
+    toEmail: entry.emailOrDomain,
+    targetTitle: existing.title,
+    targetKind: "artefato",
+    targetUrl: `${getConfig().baseUrl}/a/${existing.slug}`,
+    role: entry.role,
+    invitedBy: actor.email,
+  });
+
+  return entry;
 }
 
 export async function revokeArtifactPermission(

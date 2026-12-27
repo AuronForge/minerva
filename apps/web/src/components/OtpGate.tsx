@@ -3,7 +3,7 @@
 import type { SessionUser } from "@minerva/shared";
 import { ArrowRight, KeyRound, Mail, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MinervaLogo } from "./Navbar";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -35,6 +35,25 @@ export function OtpGate({
   // Optional admin API key shortcut
   const [useApiKey, setUseApiKey] = useState(false);
   const [apiKey, setApiKey] = useState("");
+  const [providers, setProviders] = useState<{ google: boolean; microsoft: boolean }>({
+    google: false,
+    microsoft: false,
+  });
+
+  useEffect(() => {
+    fetch("/api/auth/providers")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { google?: boolean; microsoft?: boolean } | null) => {
+        if (data) setProviders({ google: Boolean(data.google), microsoft: Boolean(data.microsoft) });
+      })
+      .catch(() => {});
+  }, []);
+
+  function startOAuth(provider: "google" | "microsoft") {
+    const returnTo =
+      typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/";
+    window.location.href = `/api/auth/oauth/${provider}?returnTo=${encodeURIComponent(returnTo)}`;
+  }
 
   async function handleRequestCode(e: React.FormEvent) {
     e.preventDefault();
@@ -119,7 +138,7 @@ export function OtpGate({
         {currentUser ? <ShieldAlert className="h-6 w-6" /> : useApiKey ? <KeyRound className="h-6 w-6" /> : <Mail className="h-6 w-6" />}
       </div>
 
-      <h1 className="text-center font-serif text-3xl text-[var(--fg)]">{title}</h1>
+      <h1 className="text-center text-2xl font-bold tracking-[-0.03em] text-[var(--fg)]">{title}</h1>
 
       {currentUser ? (
         <div className="mt-4 space-y-4 text-center">
@@ -154,7 +173,7 @@ export function OtpGate({
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[var(--accent)] py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+            className="w-full rounded-[10px] bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
           >
             {loading ? "Entrando..." : "Entrar como Admin"}
           </button>
@@ -172,6 +191,36 @@ export function OtpGate({
       ) : step === "email" ? (
         <form onSubmit={handleRequestCode} className="mt-4 space-y-4">
           <p className="text-center text-sm text-[var(--fg-muted)]">{subtitle}</p>
+
+          {(providers.google || providers.microsoft) && (
+            <div className="space-y-2 pt-1">
+              {providers.google && (
+                <button
+                  type="button"
+                  onClick={() => startOAuth("google")}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+                >
+                  <span className="font-bold text-[#4285F4]">G</span>
+                  Continuar com Google
+                </button>
+              )}
+              {providers.microsoft && (
+                <button
+                  type="button"
+                  onClick={() => startOAuth("microsoft")}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+                >
+                  <span className="font-bold text-[#00A4EF]">M</span>
+                  Continuar com Microsoft
+                </button>
+              )}
+              <div className="relative py-1 text-center text-[11px] text-[var(--fg-subtle)]">
+                <span className="bg-[var(--surface)] px-2 relative z-10">ou use código OTP por e-mail</span>
+                <div className="absolute inset-x-0 top-1/2 h-px bg-[var(--border)]" />
+              </div>
+            </div>
+          )}
+
           <div>
             <label htmlFor="otp-email" className="block text-xs font-medium text-[var(--fg-muted)] mb-1.5">
               Seu e-mail
@@ -193,7 +242,7 @@ export function OtpGate({
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {loading ? "Enviando código..." : "Receber código de 6 dígitos"}
             <ArrowRight className="h-4 w-4" />
@@ -218,9 +267,9 @@ export function OtpGate({
           </p>
 
           {devCode && (
-            <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3.5 py-2.5 text-center text-xs">
+            <div className="rounded-xl border border-[var(--brand-gold)]/50 bg-[var(--brand-gold-soft)] px-3.5 py-2.5 text-center text-xs">
               <span className="text-[var(--fg-muted)]">Modo Dev (sem SMTP configurado): código </span>
-              <strong className="font-mono text-sm tracking-widest text-[var(--accent)]">{devCode}</strong>
+              <strong className="font-mono text-sm tracking-widest text-[var(--brand-gold-deep)]">{devCode}</strong>
             </div>
           )}
 
@@ -250,7 +299,7 @@ export function OtpGate({
           <button
             type="submit"
             disabled={loading || code.length !== 6}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {loading ? "Validando..." : "Confirmar acesso"}
             <ArrowRight className="h-4 w-4" />
@@ -276,13 +325,13 @@ export function OtpGate({
   if (!standalone) return card;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] minerva-blueprint-subtle">
       <div className="flex items-center justify-between px-6 py-4">
-        <div className="flex items-center gap-2">
-          <MinervaLogo size={24} />
+        <div className="flex items-center gap-2.5">
+          <MinervaLogo size={28} />
           <div className="flex flex-col">
-            <span className="font-serif text-lg leading-none">Minerva</span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">AuronForge</span>
+            <span className="text-lg font-bold tracking-[-0.04em] leading-none">Minerva</span>
+            <span className="text-[10px] font-medium text-[var(--fg-subtle)]">by AuronForge</span>
           </div>
         </div>
         <ThemeToggle compact />

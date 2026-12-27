@@ -87,11 +87,12 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 space-y-8">
-      <section className="border-b border-[var(--border)] pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-          AuronForge · Arquitetura MCP Híbrida
+      <section className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 minerva-blueprint-subtle">
+        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--mcp)]">
+          <span className="inline-block h-2 w-2 rotate-45 bg-[var(--brand-gold)]" />
+          Minerva by AuronForge · Arquitetura MCP Híbrida
         </p>
-        <h1 className="mt-1 font-serif text-4xl sm:text-5xl text-[var(--fg)]">
+        <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-[-0.045em] text-[var(--fg)]">
           Publique em Rascunho direto da sua IA.
         </h1>
         <p className="mt-2 max-w-3xl text-sm sm:text-base text-[var(--fg-muted)]">
@@ -149,7 +150,7 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
               onClick={() => setClientTab(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
                 clientTab === t.id
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                   : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
               }`}
             >
@@ -182,7 +183,7 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
 
         {clientTab === "chatgpt" && (
           <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
-            <h3 className="font-serif text-2xl text-[var(--fg)]">Conector MCP Remoto no ChatGPT</h3>
+            <h3 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">Conector MCP Remoto no ChatGPT</h3>
             <p className="text-sm text-[var(--fg-muted)]">
               Exponha o Minerva via HTTPS (VPS/Docker ou Cloudflare Tunnel) e configure no ChatGPT:
             </p>
@@ -208,7 +209,7 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-          <h3 className="font-serif text-2xl text-[var(--fg)]">Exemplos de prompts com a IA</h3>
+          <h3 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">Exemplos de prompts com a IA</h3>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
           {[
