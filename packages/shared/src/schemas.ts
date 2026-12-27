@@ -127,6 +127,17 @@ export const createProjectSchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/, "Cor deve estar no formato hexadecimal (ex.: #006B95)")
     .optional()
     .or(z.literal("")),
+  customDomain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(
+      /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/,
+      "Domínio customizado inválido (ex.: cliente.minerva.auronforge.com)"
+    )
+    .max(200)
+    .optional()
+    .or(z.literal("")),
 });
 
 export const updateProjectSchema = z.object({
@@ -138,6 +149,15 @@ export const updateProjectSchema = z.object({
     .string()
     .trim()
     .regex(/^#[0-9a-fA-F]{6}$/)
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  customDomain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/)
+    .max(200)
     .nullable()
     .optional()
     .or(z.literal("")),
@@ -161,6 +181,39 @@ export const grantPermissionSchema = z.object({
   role: permissionRoleSchema,
 });
 
+export const recordAnalyticsEventSchema = z.object({
+  eventType: z.enum(["view", "section_view", "presentation_start", "pdf_export"]),
+  version: semVerSchema.optional(),
+  sectionId: z.string().max(120).nullable().optional(),
+  sectionTitle: z.string().max(200).nullable().optional(),
+  durationMs: z.number().int().min(0).max(3_600_000).optional().default(0),
+  deviceType: z.enum(["desktop", "tablet", "mobile"]).optional().default("desktop"),
+  fingerprint: z.string().max(80).optional(),
+});
+
+export const instantiateTemplateSchema = z.object({
+  title: z.string().trim().min(1, "Título é obrigatório").max(160),
+  description: z.string().trim().max(1000).optional(),
+  projectSlug: z
+    .string()
+    .min(2)
+    .max(64)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .nullable()
+    .optional(),
+  accessMode: artifactAccessModeSchema.optional().default("unlisted"),
+  labels: z.array(z.string().min(1).max(40)).max(15).optional().default([]),
+  clientName: z.string().trim().max(120).optional(),
+  authorName: z.string().trim().max(120).optional(),
+  slug: z
+    .string()
+    .min(2)
+    .max(64)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .optional(),
+  status: versionStatusSchema.optional().default("draft"),
+});
+
 export type PublishArtifactInput = z.input<typeof publishArtifactSchema>;
 export type ParsedPublishArtifactInput = z.output<typeof publishArtifactSchema>;
 export type UpdateArtifactInput = z.infer<typeof updateArtifactSchema>;
@@ -170,3 +223,5 @@ export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 export type GrantPermissionInput = z.infer<typeof grantPermissionSchema>;
 export type CreateCommentInput = z.input<typeof createCommentSchema>;
 export type UpdateCommentInput = z.infer<typeof updateCommentSchema>;
+export type RecordAnalyticsEventInput = z.input<typeof recordAnalyticsEventSchema>;
+export type InstantiateTemplateInput = z.input<typeof instantiateTemplateSchema>;

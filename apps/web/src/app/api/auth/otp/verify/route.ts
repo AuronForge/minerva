@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createSessionToken, getSessionCookieOptions, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { verifyOtpForEmail } from "@/lib/otp";
 
 export async function POST(req: Request) {
@@ -12,13 +12,7 @@ export async function POST(req: Request) {
     const token = createSessionToken(user);
 
     const res = NextResponse.json({ authenticated: true, user });
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production" && process.env.MINERVA_BASE_URL?.startsWith("https://"),
-      path: "/",
-      maxAge: 60 * 60 * 24 * 14,
-    });
+    res.cookies.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
     return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Código inválido.";

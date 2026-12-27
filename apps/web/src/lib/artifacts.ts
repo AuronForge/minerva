@@ -30,6 +30,7 @@ import {
 import { resolveHighestPermissionRole } from "./auth";
 import { getConfig } from "./config";
 import { getDb } from "./db";
+import { buildArtifactSubdomainUrl } from "./domains";
 import { sendPermissionInviteEmail, sendVersionPublishedEmail } from "./email";
 import { analyzeArtifactQuality } from "./quality";
 import { extractHtmlSections, extractMarkdownSections } from "./sections";
@@ -44,10 +45,12 @@ export function toPublicSummary(
     projectClientName?: string | null;
     projectClientLogoUrl?: string | null;
     projectBrandColor?: string | null;
+    projectCustomDomain?: string | null;
     myRole?: AccessRole | null;
   } = {}
 ): PublicArtifactSummary {
-  const baseUrl = (options.baseUrl || getConfig().baseUrl).replace(/\/+$/, "");
+  const cfg = getConfig();
+  const baseUrl = (options.baseUrl || cfg.baseUrl).replace(/\/+$/, "");
   const hasDraftPending =
     record.publishedVersion === null ||
     compareSemVer(record.latestVersion, record.publishedVersion) > 0;
@@ -60,6 +63,7 @@ export function toPublicSummary(
     projectClientName: options.projectClientName ?? null,
     projectClientLogoUrl: options.projectClientLogoUrl ?? null,
     projectBrandColor: options.projectBrandColor ?? null,
+    projectCustomDomain: options.projectCustomDomain ?? null,
     ownerEmail: record.ownerEmail,
     slug: record.slug,
     title: record.title,
@@ -75,6 +79,13 @@ export function toPublicSummary(
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     url: `${baseUrl}/a/${record.slug}`,
+    subdomainUrl: buildArtifactSubdomainUrl(
+      record.slug,
+      options.projectSlug,
+      options.projectCustomDomain,
+      baseUrl,
+      cfg.baseDomain
+    ),
     myRole: options.myRole ?? null,
   };
 }
@@ -543,6 +554,7 @@ export async function approveAndPublishVersion(
       projectClientName: proj?.clientName ?? null,
       projectClientLogoUrl: proj?.clientLogoUrl ?? null,
       projectBrandColor: proj?.brandColor ?? null,
+      projectCustomDomain: proj?.customDomain ?? null,
       myRole: role,
     }),
     version: publishedVer,
@@ -609,6 +621,7 @@ export async function listArtifactsForUser(
         projectClientName: proj?.clientName ?? null,
         projectClientLogoUrl: proj?.clientLogoUrl ?? null,
         projectBrandColor: proj?.brandColor ?? null,
+        projectCustomDomain: proj?.customDomain ?? null,
         myRole: role,
       })
     );
@@ -657,6 +670,7 @@ export async function getArtifactDetailForUser(
         projectClientName: proj?.clientName ?? null,
         projectClientLogoUrl: proj?.clientLogoUrl ?? null,
         projectBrandColor: proj?.brandColor ?? null,
+        projectCustomDomain: proj?.customDomain ?? null,
         myRole: role,
       }),
       versions: visibleVersions,

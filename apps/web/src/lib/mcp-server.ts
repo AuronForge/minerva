@@ -2,9 +2,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   AURONFORGE_AUTHORING_GUIDELINES,
   AURONFORGE_GUIDELINES_URI,
+  listArtifactTemplates,
   type SessionUser,
 } from "@minerva/shared";
 import { z } from "zod";
+import { getArtifactAnalyticsSummary } from "./analytics";
 import {
   deleteArtifactBySlug,
   getArtifactDetailForUser,
@@ -15,6 +17,7 @@ import {
 } from "./artifacts";
 import { readArtifactCommentsForMcp } from "./comments";
 import { listProjectsForUser } from "./projects";
+import { instantiateTemplateArtifact } from "./templates";
 
 const fileSchema = z.object({
   path: z.string().min(1).describe("Relative file path inside the bundle, e.g. 'index.html', 'styles.css', 'report.md'"),
@@ -26,7 +29,7 @@ const fileSchema = z.object({
 export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): McpServer {
   const server = new McpServer({
     name: "minerva-auronforge",
-    version: "0.2.0",
+    version: "2.0.0",
   });
 
   // Resource: AuronForge Authoring Guidelines (US-18)
@@ -271,6 +274,78 @@ export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): Mc
       return {
         content: [{ type: "text", text: JSON.stringify(updated, null, 2) }],
       };
+    }
+  );
+
+  server.tool(
+    "minerva_list_templates",
+    "List official AuronForge artifact templates (Commercial Proposal, Executive Dashboard, Executive Analysis, Technical RFC) ready for 1-step instantiation.",
+    {},
+    async () => {
+      const items = listArtifactTemplates();
+      return {
+        content: [{ type: "text", text: JSON.stringify({ items, total: items.length }, null, 2) }],
+      };
+    }
+  );
+
+  server.tool(
+    "minerva_create_from_template",
+    "Instantiate an official AuronForge template into a Draft (Rascunho v1.0.0) artifact on Minerva.",
+    {
+      templateId: z
+        .enum(["proposta-comercial", "dashboard-executivo", "analise-executiva", "rfc-tecnica"])
+        .describe("Template ID from minerva_list_templates"),
+      title: z.string().min(1).max(160),
+      description: z.string().max(1000).optional(),
+      clientName: z.string().max(120).optional(),
+      projectSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+      accessMode: z.enum(["public", "unlisted", "restricted"]).optional().default("unlisted"),
+      labels: z.array(z.string()).optional(),
+    },
+    async ({ templateId, ...rest }) => {
+      const res = await instantiateTemplateArtifact(templateId, rest, actor, {
+        baseUrl,
+        forceDraft: true,
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: [
+              `Rascunho v${res.version.version} criado a partir do template "${templateId}".`,
+              `Link de curadoria: ${res.versionUrl}`,
+              "",
+              JSON.stringify(res, null, 2),
+            ].join("\n"),
+          },
+        ],
+      };
+    }
+  );
+
+  server.tool(
+    "minerva_get_artifact_analytics",
+    "Get pre-meeting reading analytics and section engagement summary for an artifact (views, unique readers, authorized recipients read status, and top sections).",
+    {
+      slug: z.string().min(1),
+      days: z.number().int().min(1).max(365).optional().default(30),
+    },
+    async ({ slug, days }) => {
+      try {
+        const data = await getArtifactAnalyticsSummary(slug, actor, days);
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      } catch (err) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: err instanceof Error ? err.message : "Erro ao consultar analytics.",
+            },
+          ],
+        };
+      }
     }
   );
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   createSessionToken,
   getAdminVirtualUser,
+  getSessionCookieOptions,
   getSessionUserFromRequest,
   isValidApiKey,
   SESSION_COOKIE_NAME,
@@ -25,13 +26,7 @@ export async function POST(req: Request) {
     const adminUser = getAdminVirtualUser();
     const token = createSessionToken(adminUser);
     const res = NextResponse.json({ authenticated: true, user: adminUser });
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production" && process.env.MINERVA_BASE_URL?.startsWith("https://"),
-      path: "/",
-      maxAge: 60 * 60 * 24 * 14,
-    });
+    res.cookies.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
     return res;
   } catch {
     return NextResponse.json({ error: "Corpo da requisição inválido." }, { status: 400 });
@@ -40,11 +35,6 @@ export async function POST(req: Request) {
 
 export async function DELETE() {
   const res = NextResponse.json({ authenticated: false, user: null });
-  res.cookies.set(SESSION_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+  res.cookies.set(SESSION_COOKIE_NAME, "", getSessionCookieOptions(0));
   return res;
 }

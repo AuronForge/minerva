@@ -3,6 +3,7 @@
 import type { AccessRole, ArtifactVersion, PublicArtifactSummary, SessionUser } from "@minerva/shared";
 import {
   AlertTriangle,
+  BarChart3,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -31,6 +32,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnalyticsDrawer } from "./AnalyticsDrawer";
 import { CommentsDrawer } from "./CommentsDrawer";
 import { DataTableViewer } from "./DataTableViewer";
 import { MarkdownRenderer } from "./MarkdownRenderer";
@@ -90,9 +92,75 @@ export function ArtifactViewerClient({
   const [openCommentsCount, setOpenCommentsCount] = useState<number>(0);
   const [qualityOpen, setQualityOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(sections[0]?.id ?? null);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const lastTrackedSectionRef = useRef<{ id: string; startedAt: number } | null>(null);
+  const fingerprintRef = useRef<string | null>(null);
+
+  const sendTelemetry = useCallback(
+    (payload: {
+      eventType: "view" | "section_view" | "presentation_start" | "pdf_export";
+      sectionId?: string | null;
+      sectionTitle?: string | null;
+      durationMs?: number;
+    }) => {
+      if (typeof window === "undefined") return;
+      if (!fingerprintRef.current) {
+        try {
+          const existing = window.localStorage.getItem("minerva_reader_fp");
+          if (existing) {
+            fingerprintRef.current = existing;
+          } else {
+            const fp = `r_${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}`;
+            window.localStorage.setItem("minerva_reader_fp", fp);
+            fingerprintRef.current = fp;
+          }
+        } catch {
+          fingerprintRef.current = "anon";
+        }
+      }
+      const w = window.innerWidth;
+      const deviceType = w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop";
+      const body = JSON.stringify({
+        ...payload,
+        version: activeVersion.version,
+        deviceType,
+        fingerprint: fingerprintRef.current,
+      });
+      const url = `/api/artifacts/${encodeURIComponent(artifact.slug)}/analytics`;
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: true,
+      }).catch(() => {});
+    },
+    [artifact.slug, activeVersion.version]
+  );
+
+  // Record initial view once per artifact+version mount
+  useEffect(() => {
+    sendTelemetry({ eventType: "view" });
+  }, [sendTelemetry]);
+
+  // Record section engagement with dwell time
+  useEffect(() => {
+    if (!activeSectionId) return;
+    const now = Date.now();
+    const prev = lastTrackedSectionRef.current;
+    if (prev && prev.id === activeSectionId) return;
+    const dwellMs = prev ? Math.min(300_000, Math.max(0, now - prev.startedAt)) : 0;
+    const secObj = sections.find((s) => s.id === activeSectionId);
+    lastTrackedSectionRef.current = { id: activeSectionId, startedAt: now };
+    sendTelemetry({
+      eventType: "section_view",
+      sectionId: activeSectionId,
+      sectionTitle: secObj?.title ?? activeSectionId,
+      durationMs: dwellMs,
+    });
+  }, [activeSectionId, sections, sendTelemetry]);
 
   useEffect(() => {
     fetch(`/api/artifacts/${encodeURIComponent(artifact.slug)}/comments?status=open`)
@@ -104,6 +172,7 @@ export function ArtifactViewerClient({
   }, [artifact.slug]);
 
   function handleExportPdf() {
+    sendTelemetry({ eventType: "pdf_export" });
     if (artifact.type === "html") {
       iframeRef.current?.contentWindow?.postMessage({ type: "minerva:print" }, "*");
     } else {
@@ -459,6 +528,23 @@ export function ArtifactViewerClient({
                 </button>
               )}
 
+              {/* Analytics Button (Owner & Editor — US-26) */}
+              {(role === "owner" || role === "editor") && (
+                <button
+                  type="button"
+                  onClick={() => setAnalyticsOpen(true)}
+                  title="Analytics de leitura e engajamento por seção"
+                  className={`hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    analyticsOpen
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
+                  }`}
+                >
+                  <BarChart3 className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  <span className="hidden xl:inline">Analytics</span>
+                </button>
+              )}
+
               {/* Comments Drawer Button (Priority #3 — US-19) */}
               <button
                 type="button"
@@ -497,6 +583,7 @@ export function ArtifactViewerClient({
               <button
                 type="button"
                 onClick={() => {
+                  sendTelemetry({ eventType: "presentation_start" });
                   setPresentationMode(true);
                   if (markdownSlides.length >= 2) {
                     setSlideDeckActive(true);
@@ -912,6 +999,15 @@ export function ArtifactViewerClient({
           }}
           onOpenCountChange={setOpenCommentsCount}
           onClose={() => setCommentsOpen(false)}
+        />
+      )}
+
+      {analyticsOpen && (role === "owner" || role === "editor") && (
+        <AnalyticsDrawer
+          slug={artifact.slug}
+          open={analyticsOpen}
+          onClose={() => setAnalyticsOpen(false)}
+          onNavigateSection={(secId) => navigateToSection(secId)}
         />
       )}
     </div>

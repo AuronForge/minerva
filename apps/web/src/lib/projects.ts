@@ -17,6 +17,7 @@ import {
 import { resolveHighestPermissionRole } from "./auth";
 import { getConfig } from "./config";
 import { getDb } from "./db";
+import { buildProjectSubdomainUrl } from "./domains";
 import { sendPermissionInviteEmail } from "./email";
 import { toPublicSummary } from "./artifacts";
 
@@ -47,6 +48,7 @@ export async function createProject(
   const slug = existing ? `${baseSlug}-${crypto.randomBytes(2).toString("hex")}` : baseSlug;
 
   const now = new Date().toISOString();
+  const cfg = getConfig();
   const record = await db.createProject({
     id: crypto.randomUUID(),
     slug,
@@ -55,6 +57,7 @@ export async function createProject(
     clientName: input.clientName?.trim() || null,
     clientLogoUrl: input.clientLogoUrl?.trim() || null,
     brandColor: input.brandColor?.trim() || null,
+    customDomain: input.customDomain?.trim().toLowerCase() || null,
     ownerEmail: actor.email.toLowerCase(),
     createdAt: now,
     updatedAt: now,
@@ -64,6 +67,7 @@ export async function createProject(
     ...record,
     artifactCount: 0,
     url: `${baseUrl}/p/${record.slug}`,
+    subdomainUrl: buildProjectSubdomainUrl(record.slug, record.customDomain, baseUrl, cfg.baseDomain),
   };
 }
 
@@ -91,6 +95,12 @@ export async function listProjectsForUser(
           ? projectArtifacts.length
           : projectArtifacts.filter((a) => a.accessMode === "public" && a.publishedVersion !== null).length,
         url: `${baseUrl}/p/${project.slug}`,
+        subdomainUrl: buildProjectSubdomainUrl(
+          project.slug,
+          project.customDomain,
+          baseUrl,
+          getConfig().baseDomain
+        ),
       });
     }
   }
@@ -139,6 +149,7 @@ export async function getProjectDetailForUser(
         projectClientName: project.clientName,
         projectClientLogoUrl: project.clientLogoUrl,
         projectBrandColor: project.brandColor,
+        projectCustomDomain: project.customDomain,
         myRole: artRole,
       })
     );
@@ -150,6 +161,12 @@ export async function getProjectDetailForUser(
       ...project,
       artifactCount: visibleArtifacts.length,
       url: `${baseUrl}/p/${project.slug}`,
+      subdomainUrl: buildProjectSubdomainUrl(
+        project.slug,
+        project.customDomain,
+        baseUrl,
+        getConfig().baseDomain
+      ),
       permissions: role === "owner" ? permissions : [],
       artifacts: visibleArtifacts,
     },
@@ -177,6 +194,7 @@ export async function updateProjectBySlug(
     clientName: patch.clientName,
     clientLogoUrl: patch.clientLogoUrl === "" ? null : patch.clientLogoUrl,
     brandColor: patch.brandColor === "" ? null : patch.brandColor,
+    customDomain: patch.customDomain === "" ? null : patch.customDomain,
     updatedAt: new Date().toISOString(),
   });
   if (!updated) return null;
@@ -186,6 +204,12 @@ export async function updateProjectBySlug(
     ...updated,
     artifactCount: artifacts.length,
     url: `${baseUrl}/p/${updated.slug}`,
+    subdomainUrl: buildProjectSubdomainUrl(
+      updated.slug,
+      updated.customDomain,
+      baseUrl,
+      getConfig().baseDomain
+    ),
   };
 }
 

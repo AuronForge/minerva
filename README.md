@@ -1,43 +1,73 @@
-# Minerva · AuronForge AI Hub
+# Minerva · by AuronForge
 
-**Minerva** é o primeiro módulo do **Hub de Ferramentas de IA da AuronForge** — construído para publicar, curar, versionar e compartilhar artefatos gerados por IA (**dashboards interativos HTML/CSS/JS, análises, propostas comerciais e documentações Markdown**) no desktop, tablet e celular.
+> **Publicação, curadoria, versionamento e compartilhamento de artefatos gerados por IA** — o primeiro módulo fundacional do **Hub de Ferramentas de IA da AuronForge**.
 
-## Capacidades do MVP
+O **Minerva** transforma artefatos gerados por IA (**dashboards HTML/CSS/JS interativos, propostas comerciais, análises em Markdown, diagramas Mermaid `.mmd`, tabelas `.csv`/`.json` e decks de slides**) em entregas vivas, responsivas (Desktop, Tablet e Mobile/WhatsApp), governadas por e-mail e prontas para acelerar reuniões de decisão.
 
-- **Identidade & Acesso por E-mail (OTP 6 dígitos)**: login sem senha prático no celular/WhatsApp com papéis `owner`, `editor` e `viewer` por e-mail ou `@domínio`, além de modos `public` e `unlisted`.
-- **Curadoria em 2 estados (`Rascunho` → `Publicado`) & SemVer (`1.0.0`, `1.0.1`, `1.0.2`)**: publicações via MCP ou por Editores entram sempre em `Rascunho` sem afetar a versão publicada que clientes estão vendo; o criador da versão ou o Owner aprova com 1 clique.
-- **Links Diretos para Seções (#1)**: funciona em Markdown (headings) **e** em dashboards HTML (`data-minerva-section` via ponte `postMessage` segura) — ideal para enviar `/a/slug#secao` no WhatsApp.
-- **Modo Apresentação (#2)**: tela limpa para conduzir reuniões com navegação seção-a-seção (`←` / `→`, atalho `F`).
-- **WhatsApp Open Graph & Mobile-First**: cards dinâmicos em `/api/og` sem vazar dados privados de artefatos restritos e `noindex/nofollow` por padrão.
-- **Projetos / Coleções (`/p/[slug]`) + Labels**: agrupe entregas de um cliente em um único portal com herança de permissões por e-mail/domínio.
-- **MCP Híbrido (Claude, Gemini, Antigravity & ChatGPT)**:
-  - **MCP Remoto (`/api/mcp`)**: Streamable HTTP.
-  - **MCP Local (`apps/mcp-local`)**: `stdio` com `minerva_publish_file` e `minerva_publish_directory`.
-  - **Leitura opt-in por artefato**: `minerva_read_artifact_content` só funciona quando `allowMcpRead` é explicitamente ativado naquele artefato.
-  - **AuronForge Guidelines Resource**: `minerva://guidelines/auronforge` + Prompt `minerva_authoring_brief`.
+---
+
+## Principais Capacidades (v2.0.0)
+
+| Pilar | Capacidades Entregues |
+| :--- | :--- |
+| **Publicação & Formatos** | Upload-First de arquivo único, pasta completa ou `.zip` (descompactado no navegador); suporte nativo a **HTML/CSS/JS**, **Markdown (GFM + Mermaid + Slides `---`)**, **Mermaid (`.mmd`)** e **Dados (`.csv`/`.tsv`/`.json`)**. |
+| **Curadoria & Qualidade** | Fluxo simples de 2 estados (**`Rascunho` → `Publicado`**), versionamento **SemVer** colaborativo (`1.0.0` → `1.0.1` → `1.0.2`), **Diff Visual** entre versões e **Quality Gate** automático (0–100) com detecção de segredos vazados, viewport mobile, seções e referências quebradas. |
+| **Experiência de Reunião** | **Links diretos para seções** (`#secao` em Markdown e HTML sandboxed), **Modo Apresentação** (`F`, `←`/`→` e modo Deck de Slides), **Comentários ancorados por seção/versão** (`Aberto`/`Resolvido`), **Exportação PDF Executiva** e **Open Graph** para WhatsApp. |
+| **Identidade, Projetos & Escala** | Acesso `public`, `unlisted` e `restricted` por e-mail ou `@domínio` (`owner`, `editor`, `viewer`), login sem senha **OTP 6 dígitos** + **OAuth Google/Microsoft**, **Projetos com Co-branding** (logo + cor) e herança de permissões, **Notificações por e-mail**, **SSO Unificado do Hub AuronForge**, **Analytics de leitura por seção**, **Galeria de Templates** e **Subdomínios customizados + Storage S3/R2**. |
+| **MCP Híbrido Nativo** | **MCP Remoto** (`Streamable HTTP` em `/api/mcp` para ChatGPT e clientes remotos) + **MCP Local** (`stdio` em `apps/mcp-local` para Claude Code, Gemini CLI e Antigravity), publicação sempre em `Rascunho`, leitura de conteúdo/comentários estritamente **opt-in** (`allowMcpRead`) e **Guidelines AuronForge** via MCP Resource/Prompt. |
+
+---
 
 ## Início Rápido
+
+### Pré-requisitos
+- **Node.js 22+** (usa `node:sqlite` nativo — sem compilação C++ necessária)
+- **npm 10+**
+
+### Rodando localmente
 
 ```bash
 npm install
 npm run build
-npm run start
-# ou em desenvolvimento:
 npm run dev
 ```
 
-- **Dashboard:** `http://localhost:3000`
+Acesse:
+- **Biblioteca / Dashboard:** `http://localhost:3000`
 - **Projetos / Coleções:** `http://localhost:3000/projects`
-- **Publicador Web:** `http://localhost:3000/publish`
+- **Galeria de Templates:** `http://localhost:3000/templates`
+- **Publicador (Upload-First):** `http://localhost:3000/publish`
 - **Guia MCP & Snippets:** `http://localhost:3000/mcp`
 - **Endpoint MCP Remoto:** `http://localhost:3000/api/mcp`
-- **Credenciais dev padrão** (`apps/web/.env.local`): `MINERVA_ADMIN_EMAIL=admin@auronforge.local` · `MINERVA_API_KEY=minerva-dev-key-local` (códigos OTP aparecem no log do servidor e no preview dev).
 
-## Deploy Docker (SQLite ou PostgreSQL)
+> **Ambiente de desenvolvimento padrão:** `MINERVA_ADMIN_EMAIL=admin@auronforge.local`, `MINERVA_API_KEY=minerva-dev-key-local` e `MINERVA_DEV_OTP_PREVIEW=true` (códigos OTP de 6 dígitos são exibidos no log do servidor e no preview dev da tela de login).
+
+### Rodando com Docker
 
 ```bash
 cp .env.example .env
+# SQLite persistido em volume Docker:
 docker compose up -d --build
-# Com PostgreSQL:
+# Ou com PostgreSQL 16:
 docker compose --profile postgres up -d --build
 ```
+
+---
+
+## Mapa da Documentação
+
+Toda a documentação técnica, funcional e de produto está organizada em [`docs/`](./docs/README.md):
+
+### Documentação de Uso
+- **[Guia de Uso do Minerva](./docs/usage/guia-de-uso.md)** — Como publicar, curar versões SemVer, usar Quality Gate, Diff, Comentários, PDF, Apresentação, Templates, Projetos/Co-branding e Analytics pré-reunião.
+- **[Guia de Integração MCP & CLIs](./docs/usage/guia-mcp.md)** — Configuração passo a passo no **Claude Code, Gemini CLI, Antigravity e ChatGPT**, catálogo completo de tools, resources e prompts.
+- **[Guia de Deploy & Operação](./docs/usage/deploy-e-operacao.md)** — Variáveis de ambiente, Docker + PostgreSQL, Resend, OAuth Google/Microsoft, Storage S3/R2, Subdomínios customizados e SSO do Hub AuronForge.
+
+### Documentação da Solução
+- **[Product Discovery](./docs/solution/discovery.md)** — Visão, dores, personas, JTBD, jornadas de uso, governança e roadmap (100% entregue).
+- **[Arquitetura da Solução](./docs/solution/arquitetura.md)** — Visão de componentes, fluxos de segurança, sandbox HTML em origem opaca, subdomínios, storage S3/R2 e integração com o Hub AuronForge.
+- **[Modelo de Dados & Persistência](./docs/solution/modelo-de-dados.md)** — Diagrama ER, dicionário das tabelas (SQLite/PostgreSQL), versionamento SemVer e persistência de bundles.
+- **[Referência da API REST](./docs/solution/referencia-api.md)** — Endpoints, autenticação, payloads e códigos de resposta.
+
+### Decisões Arquiteturais (ADRs)
+- **[Índice de ADRs](./docs/adrs/README.md)** — Registro estruturado das 6 decisões arquiteturais centrais do Minerva (`ADR-001` a `ADR-006`).
