@@ -86,7 +86,7 @@ const fileInputSchema = z.object({
 
 const server = new McpServer({
   name: "minerva-local-auronforge",
-  version: "0.2.0",
+  version: "2.0.0",
 });
 
 // Resource: AuronForge Authoring Guidelines (US-18)
@@ -161,7 +161,16 @@ server.tool(
       description: args.description,
       slug: args.slug,
       projectSlug: args.projectSlug,
-      type: ext === ".md" || ext === ".markdown" ? "markdown" : ext === ".html" || ext === ".htm" ? "html" : undefined,
+      type:
+        ext === ".md" || ext === ".markdown"
+          ? "markdown"
+          : ext === ".html" || ext === ".htm"
+            ? "html"
+            : ext === ".mmd" || ext === ".mermaid"
+              ? "mermaid"
+              : ext === ".csv" || ext === ".tsv" || ext === ".json"
+                ? "data"
+                : undefined,
       accessMode: args.accessMode,
       labels: args.labels,
       version: args.version,
@@ -172,6 +181,7 @@ server.tool(
       allowUpdate: true,
     });
 
+    const q = res.version.quality;
     return {
       content: [
         {
@@ -180,9 +190,12 @@ server.tool(
             `Arquivo "${fileName}" salvo como RASCUNHO v${res.version.version} no Minerva.`,
             `Link para curadoria/aprovação: ${res.versionUrl}`,
             `Seções detectadas: ${res.version.sections.map((s) => `#${s.id}`).join(", ") || "nenhuma"}`,
+            q ? `Quality Gate: ${q.score}/100 (${q.status.toUpperCase()})` : "",
             "",
             JSON.stringify(res, null, 2),
-          ].join("\n"),
+          ]
+            .filter(Boolean)
+            .join("\n"),
         },
       ],
     };
@@ -255,7 +268,7 @@ server.tool(
   {
     title: z.string().min(1).max(160),
     description: z.string().max(1000).optional(),
-    type: z.enum(["html", "markdown"]).optional(),
+    type: z.enum(["html", "markdown", "mermaid", "data"]).optional(),
     slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
     projectSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
     accessMode: z.enum(["public", "unlisted", "restricted"]).optional().default("unlisted"),
@@ -297,7 +310,7 @@ server.tool(
   "List artifacts in Minerva.",
   {
     search: z.string().optional(),
-    type: z.enum(["html", "markdown"]).optional(),
+    type: z.enum(["html", "markdown", "mermaid", "data"]).optional(),
     accessMode: z.enum(["public", "unlisted", "restricted"]).optional(),
     status: z.enum(["draft", "published"]).optional(),
     projectSlug: z.string().optional(),
@@ -335,6 +348,87 @@ server.tool(
       return {
         isError: true,
         content: [{ type: "text", text: err instanceof Error ? err.message : "Leitura não permitida." }],
+      };
+    }
+  }
+);
+
+server.tool(
+  "minerva_list_comments",
+  "Read comments and meeting annotations left on a Minerva artifact (strictly opt-in: only succeeds if allowMcpRead is enabled on that artifact).",
+  {
+    slug: z.string().min(1),
+    version: z.string().optional(),
+    status: z.enum(["open", "resolved"]).optional(),
+  },
+  async ({ slug, version, status }) => {
+    try {
+      const res = await getClient().listComments(slug, { version, status });
+      return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: err instanceof Error ? err.message : "Leitura de comentários não permitida." }],
+      };
+    }
+  }
+);
+
+server.tool(
+  "minerva_list_templates",
+  "List official AuronForge artifact templates ready for instantiation in Minerva.",
+  {},
+  async () => {
+    const res = await getClient().listTemplates();
+    return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
+  }
+);
+
+server.tool(
+  "minerva_create_from_template",
+  "Create a new Draft (Rascunho v1.0.0) artifact in Minerva from an official AuronForge template.",
+  {
+    templateId: z.enum(["proposta-comercial", "dashboard-executivo", "analise-executiva", "rfc-tecnica"]),
+    title: z.string().min(1).max(160),
+    description: z.string().max(1000).optional(),
+    clientName: z.string().max(120).optional(),
+    projectSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+    accessMode: z.enum(["public", "unlisted", "restricted"]).optional().default("unlisted"),
+    labels: z.array(z.string()).optional(),
+  },
+  async ({ templateId, ...rest }) => {
+    const res = await getClient().createFromTemplate(templateId, rest);
+    return {
+      content: [
+        {
+          type: "text",
+          text: [
+            `Rascunho v${res.version.version} criado a partir do template "${templateId}".`,
+            `Link de curadoria: ${res.versionUrl}`,
+            "",
+            JSON.stringify(res, null, 2),
+          ].join("\n"),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "minerva_get_artifact_analytics",
+  "Get pre-meeting reading analytics and section engagement metrics for a Minerva artifact.",
+  {
+    slug: z.string().min(1),
+    days: z.number().int().min(1).max(365).optional().default(30),
+  },
+  async ({ slug, days }) => {
+    try {
+      const res = await getClient().getAnalytics(slug, days);
+      return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: err instanceof Error ? err.message : "Erro ao obter analytics." }],
       };
     }
   }

@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     const result = await listArtifactsForUser(
       {
         search: url.searchParams.get("search") || undefined,
-        type: (url.searchParams.get("type") as "html" | "markdown" | null) || undefined,
+        type: (url.searchParams.get("type") as "html" | "markdown" | "mermaid" | "data" | null) || undefined,
         accessMode:
           (url.searchParams.get("accessMode") as "public" | "unlisted" | "restricted" | null) ||
           undefined,

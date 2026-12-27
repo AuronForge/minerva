@@ -1,5 +1,8 @@
 import type {
+  ArtifactAnalyticsSummary,
   ArtifactDetail,
+  ArtifactTemplateSummary,
+  InstantiateTemplateInput,
   ListArtifactsQuery,
   ProjectSummary,
   PublicArtifactSummary,
@@ -92,6 +95,40 @@ export class MinervaApiClient {
   }> {
     const qs = version ? `?v=${encodeURIComponent(version)}` : "";
     return this.request(`/api/artifacts/${encodeURIComponent(slug)}/content${qs}`);
+  }
+
+  async listComments(
+    slug: string,
+    filter?: { version?: string; status?: "open" | "resolved" }
+  ): Promise<{
+    slug: string;
+    title: string;
+    total: number;
+    openCount: number;
+    comments: unknown[];
+  }> {
+    const params = new URLSearchParams({ mcp: "1" });
+    if (filter?.version) params.set("version", filter.version);
+    if (filter?.status) params.set("status", filter.status);
+    return this.request(`/api/artifacts/${encodeURIComponent(slug)}/comments?${params.toString()}`);
+  }
+
+  async listTemplates(): Promise<{ items: ArtifactTemplateSummary[]; total: number }> {
+    return this.request("/api/templates");
+  }
+
+  async createFromTemplate(
+    templateId: string,
+    input: InstantiateTemplateInput
+  ): Promise<PublishArtifactResult> {
+    return this.request(`/api/templates/${encodeURIComponent(templateId)}/instantiate?source=mcp`, {
+      method: "POST",
+      body: JSON.stringify({ ...input, status: "draft" }),
+    });
+  }
+
+  async getAnalytics(slug: string, days = 30): Promise<ArtifactAnalyticsSummary> {
+    return this.request(`/api/artifacts/${encodeURIComponent(slug)}/analytics?days=${days}`);
   }
 
   async update(slug: string, patch: UpdateArtifactInput): Promise<PublicArtifactSummary> {

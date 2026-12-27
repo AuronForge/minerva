@@ -1,8 +1,11 @@
 import type {
   ArtifactAccessMode,
+  ArtifactAnalyticsEvent,
+  ArtifactComment,
   ArtifactRecord,
   ArtifactType,
   ArtifactVersion,
+  CommentStatus,
   PermissionEntry,
   PermissionRole,
   ProjectRecord,
@@ -43,6 +46,9 @@ export interface UpdateProjectPatch {
   name?: string;
   description?: string | null;
   clientName?: string | null;
+  clientLogoUrl?: string | null;
+  brandColor?: string | null;
+  customDomain?: string | null;
   updatedAt: string;
 }
 
@@ -64,6 +70,7 @@ export interface DatabaseAdapter {
   createProject(record: ProjectRecord): Promise<ProjectRecord>;
   getProjectBySlug(slug: string): Promise<ProjectRecord | null>;
   getProjectById(id: string): Promise<ProjectRecord | null>;
+  getProjectByCustomDomain(domain: string): Promise<ProjectRecord | null>;
   listProjects(): Promise<ProjectRecord[]>;
   updateProject(slug: string, patch: UpdateProjectPatch): Promise<ProjectRecord | null>;
   deleteProject(slug: string): Promise<boolean>;
@@ -95,4 +102,23 @@ export interface DatabaseAdapter {
     publishedByEmail: string,
     publishedAt: string
   ): Promise<ArtifactVersion | null>;
+
+  // Comments (US-19 / US-21)
+  listComments(
+    artifactId: string,
+    filter?: { version?: string; status?: CommentStatus; sectionId?: string }
+  ): Promise<ArtifactComment[]>;
+  getCommentById(commentId: string): Promise<ArtifactComment | null>;
+  createComment(comment: ArtifactComment): Promise<ArtifactComment>;
+  updateCommentStatus(
+    commentId: string,
+    status: CommentStatus,
+    resolvedByEmail: string | null,
+    resolvedAt: string | null
+  ): Promise<ArtifactComment | null>;
+  deleteComment(commentId: string): Promise<boolean>;
+
+  // Analytics (US-26)
+  recordAnalyticsEvent(event: ArtifactAnalyticsEvent): Promise<void>;
+  listAnalyticsEvents(artifactId: string, sinceIso?: string): Promise<ArtifactAnalyticsEvent[]>;
 }

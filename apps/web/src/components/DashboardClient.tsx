@@ -45,7 +45,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
   const router = useRouter();
   const [items, setItems] = useState<PublicArtifactSummary[]>(initialItems);
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | "html" | "markdown">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "html" | "markdown" | "mermaid" | "data">("all");
   const [accessFilter, setAccessFilter] = useState<"all" | ArtifactAccessMode>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
   const [projectFilter, setProjectFilter] = useState<string>("all");
@@ -258,12 +258,13 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       {/* Hero Header */}
-      <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between border-b border-[var(--border)] pb-8">
+      <section className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 minerva-blueprint-subtle flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-            AuronForge AI Hub · Minerva
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">
+            <span className="inline-block h-2 w-2 rotate-45 bg-[var(--brand-gold)]" />
+            Minerva by AuronForge · AI Hub
           </p>
-          <h1 className="mt-2 font-serif text-4xl sm:text-5xl tracking-tight text-[var(--fg)]">
+          <h1 className="mt-2 text-3xl sm:text-4xl font-bold tracking-[-0.045em] text-[var(--fg)]">
             Entregas de IA prontas para decisão.
           </h1>
           <p className="mt-2 max-w-2xl text-sm sm:text-base text-[var(--fg-muted)]">
@@ -274,23 +275,23 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             href="/publish"
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors"
+            className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors"
           >
             <Plus className="h-4 w-4" />
             Publicar artefato
           </Link>
           <Link
             href="/projects"
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
+            className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
           >
             <FolderKanban className="h-4 w-4 text-[var(--accent)]" />
             Projetos ({projects.length})
           </Link>
           <Link
             href="/mcp"
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
+            className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--fg)] hover:border-[var(--mcp)] transition-colors"
           >
-            <Cpu className="h-4 w-4 text-[var(--accent)]" />
+            <Cpu className="h-4 w-4 text-[var(--mcp)]" />
             MCP
           </Link>
         </div>
@@ -301,7 +302,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
         <section className="mt-8 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-6">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-6 items-center">
             <div>
-              <h2 className="font-serif text-2xl text-[var(--fg)]">
+              <h2 className="text-2xl font-bold tracking-[-0.03em] text-[var(--fg)]">
                 Acesse seus artefatos e entregas compartilhadas
               </h2>
               <p className="mt-2 text-sm text-[var(--fg-muted)] leading-relaxed">
@@ -330,7 +331,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
             className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5"
           >
             <div className="text-xs text-[var(--fg-muted)]">{m.label}</div>
-            <div className="mt-1 font-serif text-3xl text-[var(--fg)]">{m.value}</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums tracking-[-0.03em] text-[var(--fg)]">{m.value}</div>
           </div>
         ))}
       </section>
@@ -367,12 +368,14 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
             <select
               aria-label="Filtrar por tipo"
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as "all" | "html" | "markdown")}
+              onChange={(e) => setTypeFilter(e.target.value as "all" | "html" | "markdown" | "mermaid" | "data")}
               className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg-muted)] cursor-pointer"
             >
-              <option value="all">HTML &amp; Markdown</option>
+              <option value="all">Todos os formatos</option>
               <option value="html">HTML / Dashboards</option>
-              <option value="markdown">Markdown</option>
+              <option value="markdown">Markdown / Slides</option>
+              <option value="mermaid">Diagramas Mermaid</option>
+              <option value="data">Dados (CSV / JSON)</option>
             </select>
 
             {user && (
@@ -425,7 +428,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                 onClick={() => setLabelFilter(labelFilter === lbl ? "all" : lbl)}
                 className={`rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                   labelFilter === lbl
-                    ? "bg-[var(--accent)] text-white"
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                     : "bg-[var(--bg-subtle)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 }`}
               >
@@ -442,14 +445,14 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--accent)]">
             <Upload className="h-6 w-6" />
           </div>
-          <h3 className="font-serif text-2xl text-[var(--fg)]">Nenhum artefato encontrado</h3>
+          <h3 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">Nenhum artefato encontrado</h3>
           <p className="mt-1.5 text-sm text-[var(--fg-muted)] max-w-md mx-auto">
             Publique dashboards, propostas ou análises pela interface web ou diretamente pela sua IA via MCP.
           </p>
           <div className="mt-5 flex justify-center gap-2.5">
             <Link
               href="/publish"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+              className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <Plus className="h-4 w-4" /> Publicar agora
             </Link>
@@ -486,7 +489,13 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                         ) : (
                           <FileText className="h-3 w-3" />
                         )}
-                        {item.type === "html" ? "HTML" : "MD"}
+                        {item.type === "html"
+                          ? "HTML"
+                          : item.type === "mermaid"
+                            ? "Mermaid"
+                            : item.type === "data"
+                              ? "Dados"
+                              : "MD"}
                       </span>
 
                       <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]">
@@ -511,14 +520,14 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                           v{item.publishedVersion}
                         </span>
                       ) : (
-                        <span className="font-mono rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)] font-semibold">
+                        <span className="font-mono rounded-md bg-[var(--draft-soft)] px-1.5 py-0.5 text-[var(--draft)] font-semibold">
                           Rascunho v{item.latestVersion}
                         </span>
                       )}
                       {item.publishedVersion && item.hasDraftPending && canEdit && (
                         <span
                           title={`Nova versão v${item.latestVersion} em rascunho aguardando curadoria`}
-                          className="font-mono rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]"
+                          className="font-mono rounded-md bg-[var(--draft-soft)] px-1.5 py-0.5 text-[var(--draft)]"
                         >
                           +{item.latestVersion}
                         </span>
@@ -537,7 +546,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                   )}
 
                   <Link href={`/a/${item.slug}`} className="mt-2 block">
-                    <h3 className="font-serif text-2xl leading-snug text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors line-clamp-2">
+                    <h3 className="text-xl font-bold leading-snug tracking-[-0.03em] text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors line-clamp-2">
                       {item.title}
                     </h3>
                   </Link>
@@ -580,7 +589,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                   <div className="flex items-center gap-1.5">
                     <Link
                       href={`/a/${item.slug}`}
-                      className="flex-1 inline-flex items-center justify-center rounded-lg bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white transition-colors"
+                      className="flex-1 inline-flex items-center justify-center rounded-lg bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors"
                     >
                       Abrir
                     </Link>
@@ -639,7 +648,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
               <div>
-                <h2 className="font-serif text-2xl text-[var(--fg)]">{editingDetail.title}</h2>
+                <h2 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">{editingDetail.title}</h2>
                 <p className="font-mono text-xs text-[var(--fg-muted)]">/a/{editingDetail.slug}</p>
               </div>
               <button
@@ -790,7 +799,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                   <button
                     type="submit"
                     disabled={editSaving}
-                    className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
+                    className="rounded-[10px] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
                   >
                     {editSaving ? "Salvando..." : "Salvar alterações"}
                   </button>
@@ -821,7 +830,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                   <button
                     type="submit"
                     disabled={permSaving}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
                     Adicionar
@@ -925,7 +934,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                               className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
                                 ver.status === "published"
                                   ? "bg-[var(--success-soft)] text-[var(--success)]"
-                                  : "bg-[var(--accent-soft)] text-[var(--accent)]"
+                                  : "bg-[var(--draft-soft)] text-[var(--draft)]"
                               }`}
                             >
                               {ver.status === "published"
@@ -949,7 +958,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                             <button
                               type="button"
                               onClick={() => handlePublishVersion(ver.version)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[var(--success)] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:opacity-90 cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               Publicar

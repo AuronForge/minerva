@@ -2,7 +2,7 @@ import { z } from "zod";
 import { sanitizeArtifactPath } from "./mime.js";
 import { isValidSemVer } from "./semver.js";
 
-export const artifactTypeSchema = z.enum(["html", "markdown"]);
+export const artifactTypeSchema = z.enum(["html", "markdown", "mermaid", "data"]);
 
 export const artifactAccessModeSchema = z.enum(["public", "unlisted", "restricted"]);
 
@@ -114,17 +114,104 @@ export const createProjectSchema = z.object({
     .optional(),
   description: z.string().max(1000).optional(),
   clientName: z.string().max(120).optional(),
+  clientLogoUrl: z
+    .string()
+    .trim()
+    .url("URL do logo deve ser válida (https://...)")
+    .max(500)
+    .optional()
+    .or(z.literal("")),
+  brandColor: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Cor deve estar no formato hexadecimal (ex.: #006B95)")
+    .optional()
+    .or(z.literal("")),
+  customDomain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(
+      /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/,
+      "Domínio customizado inválido (ex.: cliente.minerva.auronforge.com)"
+    )
+    .max(200)
+    .optional()
+    .or(z.literal("")),
 });
 
 export const updateProjectSchema = z.object({
   name: z.string().min(1).max(120).optional(),
   description: z.string().max(1000).nullable().optional(),
   clientName: z.string().max(120).nullable().optional(),
+  clientLogoUrl: z.string().trim().url().max(500).nullable().optional().or(z.literal("")),
+  brandColor: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  customDomain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/)
+    .max(200)
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+});
+
+export const createCommentSchema = z.object({
+  version: semVerSchema.optional(),
+  sectionId: z.string().max(120).nullable().optional(),
+  sectionTitle: z.string().max(200).nullable().optional(),
+  authorName: z.string().trim().min(1, "Informe seu nome").max(80).optional(),
+  authorEmail: z.string().trim().email("E-mail inválido").optional().or(z.literal("")),
+  body: z.string().trim().min(1, "Escreva um comentário").max(2000),
+});
+
+export const updateCommentSchema = z.object({
+  status: z.enum(["open", "resolved"]),
 });
 
 export const grantPermissionSchema = z.object({
   emailOrDomain: emailOrDomainSchema,
   role: permissionRoleSchema,
+});
+
+export const recordAnalyticsEventSchema = z.object({
+  eventType: z.enum(["view", "section_view", "presentation_start", "pdf_export"]),
+  version: semVerSchema.optional(),
+  sectionId: z.string().max(120).nullable().optional(),
+  sectionTitle: z.string().max(200).nullable().optional(),
+  durationMs: z.number().int().min(0).max(3_600_000).optional().default(0),
+  deviceType: z.enum(["desktop", "tablet", "mobile"]).optional().default("desktop"),
+  fingerprint: z.string().max(80).optional(),
+});
+
+export const instantiateTemplateSchema = z.object({
+  title: z.string().trim().min(1, "Título é obrigatório").max(160),
+  description: z.string().trim().max(1000).optional(),
+  projectSlug: z
+    .string()
+    .min(2)
+    .max(64)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .nullable()
+    .optional(),
+  accessMode: artifactAccessModeSchema.optional().default("unlisted"),
+  labels: z.array(z.string().min(1).max(40)).max(15).optional().default([]),
+  clientName: z.string().trim().max(120).optional(),
+  authorName: z.string().trim().max(120).optional(),
+  slug: z
+    .string()
+    .min(2)
+    .max(64)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .optional(),
+  status: versionStatusSchema.optional().default("draft"),
 });
 
 export type PublishArtifactInput = z.input<typeof publishArtifactSchema>;
@@ -134,3 +221,7 @@ export type ListArtifactsQuery = z.input<typeof listArtifactsQuerySchema>;
 export type CreateProjectInput = z.input<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 export type GrantPermissionInput = z.infer<typeof grantPermissionSchema>;
+export type CreateCommentInput = z.input<typeof createCommentSchema>;
+export type UpdateCommentInput = z.infer<typeof updateCommentSchema>;
+export type RecordAnalyticsEventInput = z.input<typeof recordAnalyticsEventSchema>;
+export type InstantiateTemplateInput = z.input<typeof instantiateTemplateSchema>;

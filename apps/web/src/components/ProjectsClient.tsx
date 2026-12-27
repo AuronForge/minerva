@@ -27,6 +27,9 @@ export function ProjectsClient({
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [clientName, setClientName] = useState("");
+  const [clientLogoUrl, setClientLogoUrl] = useState("");
+  const [brandColor, setBrandColor] = useState("#006B95");
+  const [customDomain, setCustomDomain] = useState("");
   const [description, setDescription] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -50,6 +53,9 @@ export function ProjectsClient({
         body: JSON.stringify({
           name: name.trim(),
           clientName: clientName.trim() || undefined,
+          clientLogoUrl: clientLogoUrl.trim() || undefined,
+          brandColor: brandColor.trim() || undefined,
+          customDomain: customDomain.trim().toLowerCase() || undefined,
           description: description.trim() || undefined,
         }),
       });
@@ -61,6 +67,9 @@ export function ProjectsClient({
       setProjects((prev) => [data, ...prev]);
       setName("");
       setClientName("");
+      setClientLogoUrl("");
+      setBrandColor("#006B95");
+      setCustomDomain("");
       setDescription("");
       setShowCreate(false);
     } catch {
@@ -124,12 +133,13 @@ export function ProjectsClient({
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border)] pb-6">
+      <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 minerva-blueprint-subtle flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">
+            <span className="inline-block h-2 w-2 rotate-45 bg-[var(--brand-gold)]" />
             Coleções &amp; Portais
           </p>
-          <h1 className="mt-1 font-serif text-4xl text-[var(--fg)]">Projetos</h1>
+          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-[-0.04em] text-[var(--fg)]">Projetos</h1>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">
             Agrupe propostas, dashboards e documentações por cliente ou iniciativa — com herança de permissões por e-mail/domínio.
           </p>
@@ -139,7 +149,7 @@ export function ProjectsClient({
           <button
             type="button"
             onClick={() => setShowCreate((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer shrink-0"
+            className="inline-flex items-center gap-2 rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer shrink-0"
           >
             <Plus className="h-4 w-4" />
             Novo Projeto
@@ -158,7 +168,7 @@ export function ProjectsClient({
           onSubmit={handleCreate}
           className="mt-6 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-5 space-y-4"
         >
-          <h2 className="font-serif text-2xl text-[var(--fg)]">Criar novo Projeto</h2>
+          <h2 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">Criar novo Projeto</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
@@ -186,6 +196,54 @@ export function ProjectsClient({
               />
             </div>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+                Logo do cliente — Co-branding (URL opcional)
+              </label>
+              <input
+                type="url"
+                value={clientLogoUrl}
+                onChange={(e) => setClientLogoUrl(e.target.value)}
+                placeholder="https://cliente.com/logo.png"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+                Cor de destaque (Co-branding)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={/^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#006B95"}
+                  onChange={(e) => setBrandColor(e.target.value)}
+                  className="h-9 w-12 rounded-lg border border-[var(--border)] bg-transparent cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={brandColor}
+                  onChange={(e) => setBrandColor(e.target.value)}
+                  placeholder="#006B95"
+                  className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+              Subdomínio / Domínio customizado (opcional)
+            </label>
+            <input
+              type="text"
+              value={customDomain}
+              onChange={(e) => setCustomDomain(e.target.value)}
+              placeholder="Ex.: acme.minerva.auronforge.com ou portal.acme.com"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)]"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">Descrição</label>
             <textarea
@@ -208,7 +266,7 @@ export function ProjectsClient({
             <button
               type="submit"
               disabled={creating}
-              className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+              className="rounded-[10px] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer"
             >
               {creating ? "Criando..." : "Criar Projeto"}
             </button>
@@ -219,7 +277,7 @@ export function ProjectsClient({
       {projects.length === 0 ? (
         <section className="mt-10 rounded-2xl border border-dashed border-[var(--border-strong)] p-12 text-center">
           <FolderKanban className="mx-auto h-10 w-10 text-[var(--accent)]" />
-          <h3 className="mt-3 font-serif text-2xl text-[var(--fg)]">Nenhum projeto criado</h3>
+          <h3 className="mt-3 text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">Nenhum projeto criado</h3>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">
             Crie um projeto para reunir proposta + dashboard + documentação sob um único link e conjunto de permissões.
           </p>
@@ -244,11 +302,16 @@ export function ProjectsClient({
                     </span>
                   </div>
                   <Link href={`/p/${p.slug}`} className="mt-3 block">
-                    <h3 className="font-serif text-2xl text-[var(--fg)] hover:text-[var(--accent)]">
+                    <h3 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)] hover:text-[var(--accent)]">
                       {p.name}
                     </h3>
                   </Link>
                   <p className="mt-1 font-mono text-[11px] text-[var(--fg-subtle)]">/p/{p.slug}</p>
+                  {p.subdomainUrl && (
+                    <p className="mt-0.5 font-mono text-[11px] text-[var(--accent)] truncate" title={p.subdomainUrl}>
+                      {p.subdomainUrl}
+                    </p>
+                  )}
                   {p.description && (
                     <p className="mt-2 text-xs text-[var(--fg-muted)] line-clamp-2">{p.description}</p>
                   )}
@@ -257,7 +320,7 @@ export function ProjectsClient({
                 <div className="mt-5 flex items-center gap-1.5 border-t border-[var(--border)] pt-3.5">
                   <Link
                     href={`/p/${p.slug}`}
-                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors"
                   >
                     Abrir Portal
                     <ExternalLink className="h-3 w-3" />
@@ -307,7 +370,7 @@ export function ProjectsClient({
           <div className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
               <div>
-                <h2 className="font-serif text-2xl text-[var(--fg)]">Permissões · {selected.name}</h2>
+                <h2 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">Permissões · {selected.name}</h2>
                 <p className="text-xs text-[var(--fg-muted)]">
                   E-mails e domínios aqui são herdados por todos os artefatos deste projeto.
                 </p>
@@ -340,7 +403,7 @@ export function ProjectsClient({
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 rounded-[10px] bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 Adicionar
