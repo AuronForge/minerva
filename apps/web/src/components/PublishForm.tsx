@@ -2,6 +2,7 @@
 
 import {
   suggestNextVersions,
+  type ArtifactAccessMode,
   type ArtifactDetail,
   type ArtifactFileInput,
   type ArtifactType,
@@ -299,6 +300,10 @@ export function PublishForm({
   const [title, setTitle] = useState(existingArtifact?.title || "");
   const [description, setDescription] = useState(existingArtifact?.description || "");
   const [projectSlug, setProjectSlug] = useState(existingArtifact?.projectSlug || "");
+  const [accessMode, setAccessMode] = useState<ArtifactAccessMode>(
+    existingArtifact?.accessMode || "unlisted"
+  );
+  const [labels, setLabels] = useState(existingArtifact?.labels.join(", ") || "");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -457,7 +462,11 @@ export function PublishForm({
         slug: existingArtifact?.slug || undefined,
         projectSlug: projectSlug || undefined,
         type: detectedType || undefined,
-        accessMode: existingArtifact?.accessMode || "unlisted",
+        accessMode: isEditorOnly ? existingArtifact?.accessMode || "unlisted" : accessMode,
+        labels: labels
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
         version: suggested.patch,
         status: "draft" as const,
         changelog: existingArtifact ? `Atualização v${suggested.patch}` : "Versão inicial",
@@ -894,24 +903,54 @@ export function PublishForm({
           </div>
 
           {!isEditorOnly && (
-            <div>
-              <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-                Projeto (opcional)
-              </label>
-              <select
-                value={projectSlug}
-                onChange={(e) => setProjectSlug(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
-              >
-                <option value="">Nenhum projeto</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.slug}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <>
+              <div>
+                <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+                  Projeto (opcional)
+                </label>
+                <select
+                  value={projectSlug}
+                  onChange={(e) => setProjectSlug(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+                >
+                  <option value="">Nenhum projeto</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.slug}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+                  Controle de Acesso (opcional)
+                </label>
+                <select
+                  value={accessMode}
+                  onChange={(e) => setAccessMode(e.target.value as ArtifactAccessMode)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+                >
+                  <option value="unlisted">Não-listado (quem tem o link)</option>
+                  <option value="public">Público (galeria)</option>
+                  <option value="restricted">Restrito por E-mail / Domínio (OTP)</option>
+                </select>
+              </div>
+            </>
           )}
+
+          <div>
+            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+              Labels (opcional)
+            </label>
+            <input
+              type="text"
+              value={labels}
+              onChange={(e) => setLabels(e.target.value)}
+              placeholder="proposta, dashboard, analise"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
 
           {error && (
             <p className="rounded-xl bg-[var(--danger-soft)] px-3 py-2.5 text-xs font-medium text-[var(--danger)]">
