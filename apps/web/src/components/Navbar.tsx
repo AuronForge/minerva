@@ -108,7 +108,6 @@ export function Navbar({ user }: { user: SessionUser | null }) {
     { href: "/", label: "Biblioteca", icon: BookOpen },
     { href: "/projects", label: "Projetos", icon: FolderKanban },
     { href: "/templates", label: "Templates", icon: LayoutTemplate },
-    { href: "/publish", label: "Publicar", icon: Plus },
     { href: "/mcp", label: "MCP & CLIs", icon: Cpu },
   ];
 
@@ -270,7 +269,12 @@ export function Navbar({ user }: { user: SessionUser | null }) {
 
           <Link
             href="/publish"
-            className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors"
+            aria-current={pathname.startsWith("/publish") ? "page" : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+              pathname.startsWith("/publish")
+                ? "bg-[var(--accent-hover)] text-[var(--accent-fg)] ring-2 ring-[var(--accent)]/40"
+                : "bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            }`}
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">Publicar</span>
