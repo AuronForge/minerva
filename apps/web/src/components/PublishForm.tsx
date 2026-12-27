@@ -2,14 +2,12 @@
 
 import {
   suggestNextVersions,
-  type ArtifactAccessMode,
   type ArtifactDetail,
   type ArtifactFileInput,
   type ArtifactType,
   type ProjectSummary,
   type PublishArtifactResult,
   type SessionUser,
-  type VersionStatus,
 } from "@minerva/shared";
 import {
   Check,
@@ -300,17 +298,7 @@ export function PublishForm({
 
   const [title, setTitle] = useState(existingArtifact?.title || "");
   const [description, setDescription] = useState(existingArtifact?.description || "");
-  const [slug, setSlug] = useState(existingArtifact?.slug || "");
   const [projectSlug, setProjectSlug] = useState(existingArtifact?.projectSlug || "");
-  const [accessMode, setAccessMode] = useState<ArtifactAccessMode>(
-    existingArtifact?.accessMode || "unlisted"
-  );
-  const [labels, setLabels] = useState(existingArtifact?.labels.join(", ") || "");
-  const [version, setVersion] = useState(suggested.patch);
-  const [initialStatus, setInitialStatus] = useState<VersionStatus>("draft");
-  const [changelog, setChangelog] = useState(
-    existingArtifact ? `Atualização v${suggested.patch}` : "Versão inicial"
-  );
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -466,17 +454,13 @@ export function PublishForm({
       const payload = {
         title: title.trim(),
         description: description.trim() || undefined,
-        slug: slug.trim() || undefined,
+        slug: existingArtifact?.slug || undefined,
         projectSlug: projectSlug || undefined,
         type: detectedType || undefined,
-        accessMode,
-        labels: labels
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean),
-        version: version.trim() || undefined,
-        status: isEditorOnly ? "draft" : initialStatus,
-        changelog: changelog.trim() || undefined,
+        accessMode: existingArtifact?.accessMode || "unlisted",
+        version: suggested.patch,
+        status: "draft" as const,
+        changelog: existingArtifact ? `Atualização v${suggested.patch}` : "Versão inicial",
         entryFile: entryFile || undefined,
         files: files.map(({ path, content, encoding, mimeType }) => ({
           path,
@@ -871,14 +855,21 @@ export function PublishForm({
           )}
         </div>
 
-        {/* Right: SemVer, Curation, Project, Access & Labels */}
+        {/* Right: Minimal Metadata Panel (Título, Descrição, Projeto opcional) */}
         <aside className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 h-fit">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-            Metadados, SemVer &amp; Curadoria
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
+              Metadados do Artefato
+            </h2>
+            <span className="rounded-md bg-[var(--draft-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--draft)]">
+              v{suggested.patch} · Rascunho
+            </span>
+          </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">Título *</label>
+            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+              Título *
+            </label>
             <input
               type="text"
               required
@@ -891,159 +882,36 @@ export function PublishForm({
 
           <div>
             <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-              Descrição (card Open Graph do WhatsApp)
+              Descrição
             </label>
             <textarea
-              rows={2}
+              rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Resumo objetivo exibido ao compartilhar"
+              placeholder="Resumo objetivo exibido no painel e na prévia do WhatsApp"
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
-          {/* SemVer Selector */}
-          <div>
-            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-              Versão SemVer *
-            </label>
-            <input
-              type="text"
-              required
-              pattern="^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$"
-              value={version}
-              onChange={(e) => setVersion(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
-            />
-            {existingArtifact && (
-              <div className="mt-1.5 flex gap-1.5 text-[11px]">
-                {(
-                  [
-                    { label: `Patch ${suggested.patch}`, val: suggested.patch },
-                    { label: `Minor ${suggested.minor}`, val: suggested.minor },
-                    { label: `Major ${suggested.major}`, val: suggested.major },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.val}
-                    type="button"
-                    onClick={() => {
-                      setVersion(opt.val);
-                      setChangelog(`Atualização v${opt.val}`);
-                    }}
-                    className={`rounded-md border px-2 py-0.5 font-mono cursor-pointer ${
-                      version === opt.val
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                        : "border-[var(--border)] text-[var(--fg-muted)]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-              Nota da versão (changelog)
-            </label>
-            <input
-              type="text"
-              value={changelog}
-              onChange={(e) => setChangelog(e.target.value)}
-              placeholder="O que mudou nesta versão?"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
-            />
-          </div>
-
           {!isEditorOnly && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-                  Slug (opcional)
-                </label>
-                <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3">
-                  <span className="font-mono text-xs text-[var(--fg-subtle)]">/a/</span>
-                  <input
-                    type="text"
-                    value={slug}
-                    onChange={(e) =>
-                      setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                    }
-                    placeholder="auto-gerado"
-                    className="w-full bg-transparent py-2 pl-1 font-mono text-xs text-[var(--fg)] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-                  Projeto / Coleção
-                </label>
-                <select
-                  value={projectSlug}
-                  onChange={(e) => setProjectSlug(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
-                >
-                  <option value="">Sem projeto</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.slug}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-                  Controle de acesso
-                </label>
-                <select
-                  value={accessMode}
-                  onChange={(e) => setAccessMode(e.target.value as ArtifactAccessMode)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
-                >
-                  <option value="unlisted">Não-listado (quem tem o link)</option>
-                  <option value="public">Público (galeria)</option>
-                  <option value="restricted">Restrito por E-mail / Domínio (OTP)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-                  Estado inicial (Curadoria)
-                </label>
-                <select
-                  value={initialStatus}
-                  onChange={(e) => setInitialStatus(e.target.value as VersionStatus)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
-                >
-                  <option value="draft">Rascunho (revisar antes de aprovar)</option>
-                  <option value="published">Publicado imediatamente</option>
-                </select>
-              </div>
-            </>
+            <div>
+              <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
+                Projeto (opcional)
+              </label>
+              <select
+                value={projectSlug}
+                onChange={(e) => setProjectSlug(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+              >
+                <option value="">Nenhum projeto</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.slug}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
-
-          {isEditorOnly && (
-            <p className="rounded-xl bg-[var(--draft-soft)] px-3 py-2 text-xs text-[var(--draft)]">
-              Como <strong>Editor</strong>, a versão v{version} entra em <strong>Rascunho</strong> — você poderá revisá-la e aprovar a publicação em seguida.
-            </p>
-          )}
-
-          <div>
-            <label className="block text-xs font-medium text-[var(--fg-muted)] mb-1">
-              Labels (separadas por vírgula)
-            </label>
-            <input
-              type="text"
-              value={labels}
-              onChange={(e) => setLabels(e.target.value)}
-              placeholder="proposta, dashboard, analise"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
-            />
-          </div>
 
           {error && (
             <p className="rounded-xl bg-[var(--danger-soft)] px-3 py-2.5 text-xs font-medium text-[var(--danger)]">
@@ -1060,8 +928,14 @@ export function PublishForm({
               ? "Enviando artefato..."
               : files.length === 0
                 ? "Envie um arquivo para publicar"
-                : `Publicar versão v${version}`}
+                : existingArtifact
+                  ? `Enviar nova versão v${suggested.patch}`
+                  : "Enviar artefato"}
           </button>
+
+          <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
+            O artefato é salvo em <strong>Rascunho</strong> para revisão. Você pode aprovar a publicação e ajustar permissões de acesso na tela seguinte.
+          </p>
         </aside>
       </form>
     </main>
