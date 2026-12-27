@@ -1,4 +1,49 @@
-export type ArtifactType = "html" | "markdown";
+export type ArtifactType = "html" | "markdown" | "mermaid" | "data";
+
+export type QualitySeverity = "pass" | "warn" | "error";
+
+export interface QualityCheck {
+  id: string;
+  label: string;
+  severity: QualitySeverity;
+  detail: string;
+}
+
+export interface QualityReport {
+  score: number;
+  status: QualitySeverity;
+  checks: QualityCheck[];
+}
+
+export interface VersionDiffFile {
+  path: string;
+  change: "added" | "removed" | "modified" | "unchanged";
+  oldBytes: number;
+  newBytes: number;
+  isBinary: boolean;
+  hunks?: Array<{
+    type: "context" | "add" | "remove";
+    line: string;
+    oldLine?: number;
+    newLine?: number;
+  }>;
+  truncated?: boolean;
+}
+
+export interface VersionDiffResult {
+  slug: string;
+  fromVersion: string;
+  toVersion: string;
+  summary: {
+    addedFiles: number;
+    removedFiles: number;
+    modifiedFiles: number;
+    unchangedFiles: number;
+    addedSections: string[];
+    removedSections: string[];
+  };
+  files: VersionDiffFile[];
+}
 
 export type ArtifactAccessMode = "public" | "unlisted" | "restricted";
 
@@ -81,6 +126,7 @@ export interface ArtifactVersion {
   entryFile: string;
   changelog: string | null;
   sections: ArtifactSection[];
+  quality?: QualityReport | null;
   totalBytes: number;
   fileCount: number;
   files: StoredArtifactFile[];

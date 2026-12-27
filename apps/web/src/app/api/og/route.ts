@@ -36,7 +36,15 @@ export async function GET(req: Request) {
       ? "Faça login com seu e-mail autorizado via código OTP de 6 dígitos para visualizar este material."
       : truncate(
           record.description ||
-            `Artefato ${record.type === "html" ? "Interativo HTML/JS" : "Editorial Markdown"} · v${record.publishedVersion || record.latestVersion}`,
+            `Artefato ${
+              record.type === "html"
+                ? "Interativo HTML/JS"
+                : record.type === "mermaid"
+                  ? "Diagrama Mermaid"
+                  : record.type === "data"
+                    ? "Tabela de Dados"
+                    : "Editorial Markdown"
+            } · v${record.publishedVersion || record.latestVersion}`,
           104
         )
     : "Dashboards interativos, análises, propostas comerciais e documentações.";
@@ -46,7 +54,11 @@ export async function GET(req: Request) {
       ? "ACESSO RESTRITO POR E-MAIL"
       : record.type === "html"
         ? `HTML / INTERATIVO · v${record.publishedVersion || record.latestVersion}`
-        : `MARKDOWN / DOCS · v${record.publishedVersion || record.latestVersion}`
+        : record.type === "mermaid"
+          ? `DIAGRAMA MERMAID · v${record.publishedVersion || record.latestVersion}`
+          : record.type === "data"
+            ? `DADOS / TABELA · v${record.publishedVersion || record.latestVersion}`
+            : `MARKDOWN / DOCS · v${record.publishedVersion || record.latestVersion}`
     : "MINERVA BY AURONFORGE";
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>

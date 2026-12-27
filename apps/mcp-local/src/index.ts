@@ -161,7 +161,16 @@ server.tool(
       description: args.description,
       slug: args.slug,
       projectSlug: args.projectSlug,
-      type: ext === ".md" || ext === ".markdown" ? "markdown" : ext === ".html" || ext === ".htm" ? "html" : undefined,
+      type:
+        ext === ".md" || ext === ".markdown"
+          ? "markdown"
+          : ext === ".html" || ext === ".htm"
+            ? "html"
+            : ext === ".mmd" || ext === ".mermaid"
+              ? "mermaid"
+              : ext === ".csv" || ext === ".tsv" || ext === ".json"
+                ? "data"
+                : undefined,
       accessMode: args.accessMode,
       labels: args.labels,
       version: args.version,
@@ -172,6 +181,7 @@ server.tool(
       allowUpdate: true,
     });
 
+    const q = res.version.quality;
     return {
       content: [
         {
@@ -180,9 +190,12 @@ server.tool(
             `Arquivo "${fileName}" salvo como RASCUNHO v${res.version.version} no Minerva.`,
             `Link para curadoria/aprovação: ${res.versionUrl}`,
             `Seções detectadas: ${res.version.sections.map((s) => `#${s.id}`).join(", ") || "nenhuma"}`,
+            q ? `Quality Gate: ${q.score}/100 (${q.status.toUpperCase()})` : "",
             "",
             JSON.stringify(res, null, 2),
-          ].join("\n"),
+          ]
+            .filter(Boolean)
+            .join("\n"),
         },
       ],
     };
@@ -255,7 +268,7 @@ server.tool(
   {
     title: z.string().min(1).max(160),
     description: z.string().max(1000).optional(),
-    type: z.enum(["html", "markdown"]).optional(),
+    type: z.enum(["html", "markdown", "mermaid", "data"]).optional(),
     slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
     projectSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
     accessMode: z.enum(["public", "unlisted", "restricted"]).optional().default("unlisted"),
@@ -297,7 +310,7 @@ server.tool(
   "List artifacts in Minerva.",
   {
     search: z.string().optional(),
-    type: z.enum(["html", "markdown"]).optional(),
+    type: z.enum(["html", "markdown", "mermaid", "data"]).optional(),
     accessMode: z.enum(["public", "unlisted", "restricted"]).optional(),
     status: z.enum(["draft", "published"]).optional(),
     projectSlug: z.string().optional(),

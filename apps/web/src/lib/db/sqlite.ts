@@ -9,6 +9,7 @@ import {
   type PermissionEntry,
   type PermissionRole,
   type ProjectRecord,
+  type QualityReport,
   type StoredArtifactFile,
   type UserRecord,
 } from "@minerva/shared";
@@ -104,6 +105,7 @@ function mapVersionRow(row: Record<string, unknown>): ArtifactVersion {
     entryFile: String(row.entry_file),
     changelog: row.changelog === null ? null : String(row.changelog),
     sections: JSON.parse(String(row.sections_json || "[]")) as ArtifactSection[],
+    quality: row.quality_json ? (JSON.parse(String(row.quality_json)) as QualityReport) : null,
     totalBytes: Number(row.total_bytes),
     fileCount: Number(row.file_count),
     files: JSON.parse(String(row.files_json || "[]")) as StoredArtifactFile[],
@@ -215,6 +217,7 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         entry_file TEXT NOT NULL,
         changelog TEXT,
         sections_json TEXT NOT NULL DEFAULT '[]',
+        quality_json TEXT,
         total_bytes INTEGER NOT NULL DEFAULT 0,
         file_count INTEGER NOT NULL DEFAULT 0,
         files_json TEXT NOT NULL DEFAULT '[]',
@@ -227,6 +230,12 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
       );
       CREATE INDEX IF NOT EXISTS idx_versions_artifact ON artifact_versions(artifact_id, created_at DESC);
     `);
+
+    // Safe migration for existing SQLite databases created before quality_json
+    const cols = this.db.prepare("PRAGMA table_info(artifact_versions)").all();
+    if (!cols.some((c) => String(c.name) === "quality_json")) {
+      this.db.exec("ALTER TABLE artifact_versions ADD COLUMN quality_json TEXT");
+    }
   }
 
   async upsertUser(input: {
@@ -535,9 +544,9 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
     this.conn()
       .prepare(
         `INSERT INTO artifact_versions (
-          id, artifact_id, version, status, entry_file, changelog, sections_json,
+          id, artifact_id, version, status, entry_file, changelog, sections_json, quality_json,
           total_bytes, file_count, files_json, created_by_email, published_by_email, published_at, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         version.id,
@@ -547,6 +556,7 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
         version.entryFile,
         version.changelog,
         JSON.stringify(version.sections),
+        version.quality ? JSON.stringify(version.quality) : null,
         version.totalBytes,
         version.fileCount,
         JSON.stringify(version.files),

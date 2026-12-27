@@ -48,7 +48,7 @@ export async function POST(
             ? body.description
             : existing.detail.description ?? undefined,
         slug,
-        type: (body.type as "html" | "markdown" | undefined) ?? existing.detail.type,
+        type: (body.type as "html" | "markdown" | "mermaid" | "data" | undefined) ?? existing.detail.type,
         accessMode: existing.detail.accessMode,
         labels: Array.isArray(body.labels) ? (body.labels as string[]) : existing.detail.labels,
         version: typeof body.version === "string" ? body.version : undefined,

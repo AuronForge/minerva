@@ -28,7 +28,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
+import { unpackZipFile } from "@/lib/zip";
+import { DataTableViewer } from "./DataTableViewer";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { MermaidCanvasViewer } from "./MermaidCanvasViewer";
 import { OtpGate } from "./OtpGate";
 
 const BINARY_EXTS = new Set([
@@ -80,8 +83,12 @@ function detectArtifactType(files: UploadedItem[], entryFile: string): ArtifactT
   const lowerEntry = entryFile.toLowerCase();
   if (lowerEntry.endsWith(".md") || lowerEntry.endsWith(".markdown")) return "markdown";
   if (lowerEntry.endsWith(".html") || lowerEntry.endsWith(".htm")) return "html";
+  if (lowerEntry.endsWith(".mmd") || lowerEntry.endsWith(".mermaid")) return "mermaid";
+  if (lowerEntry.endsWith(".csv") || lowerEntry.endsWith(".tsv") || lowerEntry.endsWith(".json")) return "data";
   if (files.some((f) => /\.(html|htm)$/i.test(f.path))) return "html";
   if (files.some((f) => /\.(md|markdown)$/i.test(f.path))) return "markdown";
+  if (files.some((f) => /\.(mmd|mermaid)$/i.test(f.path))) return "mermaid";
+  if (files.some((f) => /\.(csv|tsv|json)$/i.test(f.path))) return "data";
   return "html";
 }
 
@@ -93,6 +100,8 @@ function pickDefaultEntryFile(files: UploadedItem[]): string {
     files.find((f) => f.path.toLowerCase() === "readme.md")?.path ||
     files.find((f) => f.path.toLowerCase() === "index.md")?.path ||
     files.find((f) => /\.(md|markdown)$/i.test(f.path))?.path ||
+    files.find((f) => /\.(mmd|mermaid)$/i.test(f.path))?.path ||
+    files.find((f) => /\.(csv|tsv|json)$/i.test(f.path))?.path ||
     files[0]?.path ||
     ""
   );
@@ -337,7 +346,47 @@ export function PublishForm({
     setError(null);
 
     const loaded: UploadedItem[] = [];
+    const utf8Decoder = new TextDecoder("utf-8");
+
+    function uint8ToBase64(u8: Uint8Array): string {
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < u8.length; i += chunkSize) {
+        binary += String.fromCharCode(...u8.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
     for (const { file, relativePath } of incoming) {
+      // Automatically unpack .zip bundles client-side!
+      if (file.name.toLowerCase().endsWith(".zip")) {
+        try {
+          const unpacked = await unpackZipFile(file);
+          for (const entry of unpacked) {
+            const ext = entry.path.includes(".") ? `.${entry.path.split(".").pop()?.toLowerCase()}` : "";
+            if (BINARY_EXTS.has(ext)) {
+              loaded.push({
+                path: entry.path,
+                content: uint8ToBase64(entry.bytes),
+                encoding: "base64",
+                sizeBytes: entry.bytes.byteLength,
+              });
+            } else {
+              loaded.push({
+                path: entry.path,
+                content: utf8Decoder.decode(entry.bytes),
+                encoding: "utf-8",
+                sizeBytes: entry.bytes.byteLength,
+              });
+            }
+          }
+          continue;
+        } catch (err) {
+          setError(err instanceof Error ? err.message : `Não foi possível abrir "${file.name}".`);
+          return;
+        }
+      }
+
       const cleanRel = relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
       const fileName = cleanRel.split("/").pop() || cleanRel;
       if (
@@ -519,7 +568,7 @@ export function PublishForm({
     );
   }
 
-  const entryCandidates = files.filter((f) => /\.(html|htm|md|markdown)$/i.test(f.path));
+  const entryCandidates = files.filter((f) => /\.(html|htm|md|markdown|mmd|mermaid|csv|tsv|json)$/i.test(f.path));
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -536,8 +585,7 @@ export function PublishForm({
             {existingArtifact ? `Atualizar "${existingArtifact.title}"` : "Enviar novo artefato"}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--fg-muted)]">
-            Arraste seu arquivo <strong>Markdown (.md)</strong>, página <strong>HTML</strong> ou uma{" "}
-            <strong>pasta completa HTML/CSS/JS</strong> com assets — detectamos tipo, título e seções automaticamente.
+            Arraste seu <strong>Markdown (.md)</strong>, <strong>HTML/CSS/JS</strong>, pacote <strong>.zip</strong>, diagrama <strong>Mermaid (.mmd)</strong> ou tabela <strong>CSV/JSON</strong> — detectamos tudo automaticamente.
           </p>
         </div>
 
@@ -576,7 +624,7 @@ export function PublishForm({
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".html,.htm,.css,.js,.mjs,.md,.markdown,.json,.csv,.svg,.png,.jpg,.jpeg,.gif,.webp,.ico,.woff,.woff2,.ttf,.txt"
+        accept=".zip,.html,.htm,.css,.js,.mjs,.md,.markdown,.mmd,.mermaid,.csv,.tsv,.json,.svg,.png,.jpg,.jpeg,.gif,.webp,.ico,.woff,.woff2,.ttf,.txt"
         className="hidden"
         onChange={(e) => {
           handleFileList(e.target.files);
@@ -670,8 +718,7 @@ export function PublishForm({
                 </h2>
 
                 <p className="mt-1.5 text-xs sm:text-sm text-[var(--fg-muted)] max-w-md mx-auto">
-                  Envie um arquivo <strong>.md</strong>, um <strong>.html</strong> avulso, múltiplos arquivos{" "}
-                  <strong>HTML + CSS + JS</strong> ou arraste uma <strong>pasta inteira</strong>.
+                  Envie <strong>.md</strong>, <strong>.html</strong>, <strong>.zip</strong>, pasta <strong>HTML/CSS/JS</strong>, diagrama <strong>.mmd</strong> ou dados <strong>.csv / .json</strong>.
                 </p>
 
                 <div className="mt-5 flex flex-wrap justify-center gap-2.5">
@@ -695,10 +742,11 @@ export function PublishForm({
 
                 {files.length === 0 && (
                   <div className="mt-6 flex flex-wrap justify-center gap-2 text-[11px] text-[var(--fg-subtle)]">
-                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.html / .htm</span>
-                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.css + .js</span>
-                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.md / .markdown</span>
-                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.svg / .png / .json</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.zip (bundle)</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.html + .css + .js</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.md / slides (---)</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.mmd (Mermaid)</span>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono">.csv / .json</span>
                   </div>
                 )}
               </div>
@@ -714,7 +762,13 @@ export function PublishForm({
                         ) : (
                           <Code2 className="h-3.5 w-3.5" />
                         )}
-                        {detectedType === "markdown" ? "Markdown" : "HTML / CSS / JS"}
+                        {detectedType === "markdown"
+                          ? "Markdown"
+                          : detectedType === "mermaid"
+                            ? "Diagrama Mermaid"
+                            : detectedType === "data"
+                              ? "Dados / Tabela"
+                              : "HTML / CSS / JS"}
                       </span>
                       <span className="text-xs font-mono text-[var(--fg-muted)]">
                         {files.length} {files.length === 1 ? "arquivo" : "arquivos"} · {formatBytes(totalBytes)}
@@ -850,6 +904,20 @@ export function PublishForm({
                   <MarkdownRenderer
                     content={entryItem && entryItem.encoding !== "base64" ? entryItem.content : ""}
                     showToc={false}
+                  />
+                </div>
+              ) : detectedType === "mermaid" ? (
+                <div className="p-5">
+                  <MermaidCanvasViewer
+                    source={entryItem && entryItem.encoding !== "base64" ? entryItem.content : ""}
+                    title={title || entryFile}
+                  />
+                </div>
+              ) : detectedType === "data" ? (
+                <div className="p-5">
+                  <DataTableViewer
+                    content={entryItem && entryItem.encoding !== "base64" ? entryItem.content : ""}
+                    fileName={entryFile}
                   />
                 </div>
               ) : (

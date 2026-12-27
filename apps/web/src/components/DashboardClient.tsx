@@ -45,7 +45,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
   const router = useRouter();
   const [items, setItems] = useState<PublicArtifactSummary[]>(initialItems);
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | "html" | "markdown">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "html" | "markdown" | "mermaid" | "data">("all");
   const [accessFilter, setAccessFilter] = useState<"all" | ArtifactAccessMode>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
   const [projectFilter, setProjectFilter] = useState<string>("all");
@@ -368,12 +368,14 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
             <select
               aria-label="Filtrar por tipo"
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as "all" | "html" | "markdown")}
+              onChange={(e) => setTypeFilter(e.target.value as "all" | "html" | "markdown" | "mermaid" | "data")}
               className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg-muted)] cursor-pointer"
             >
-              <option value="all">HTML &amp; Markdown</option>
+              <option value="all">Todos os formatos</option>
               <option value="html">HTML / Dashboards</option>
-              <option value="markdown">Markdown</option>
+              <option value="markdown">Markdown / Slides</option>
+              <option value="mermaid">Diagramas Mermaid</option>
+              <option value="data">Dados (CSV / JSON)</option>
             </select>
 
             {user && (
@@ -487,7 +489,13 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                         ) : (
                           <FileText className="h-3 w-3" />
                         )}
-                        {item.type === "html" ? "HTML" : "MD"}
+                        {item.type === "html"
+                          ? "HTML"
+                          : item.type === "mermaid"
+                            ? "Mermaid"
+                            : item.type === "data"
+                              ? "Dados"
+                              : "MD"}
                       </span>
 
                       <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]">

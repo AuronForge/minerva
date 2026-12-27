@@ -7,6 +7,7 @@ import {
   type PermissionEntry,
   type PermissionRole,
   type ProjectRecord,
+  type QualityReport,
   type StoredArtifactFile,
   type UserRecord,
 } from "@minerva/shared";
@@ -105,6 +106,7 @@ function mapVersionRow(row: Record<string, unknown>): ArtifactVersion {
     entryFile: String(row.entry_file),
     changelog: row.changelog === null ? null : String(row.changelog),
     sections: parseJson<ArtifactSection[]>(row.sections_json, []),
+    quality: row.quality_json ? parseJson<QualityReport>(row.quality_json, null as unknown as QualityReport) : null,
     totalBytes: Number(row.total_bytes),
     fileCount: Number(row.file_count),
     files: parseJson<StoredArtifactFile[]>(row.files_json, []),
@@ -203,6 +205,7 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
         entry_file TEXT NOT NULL,
         changelog TEXT,
         sections_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        quality_json JSONB,
         total_bytes INTEGER NOT NULL DEFAULT 0,
         file_count INTEGER NOT NULL DEFAULT 0,
         files_json JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -212,6 +215,7 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
         created_at TIMESTAMPTZ NOT NULL,
         UNIQUE(artifact_id, version)
       );
+      ALTER TABLE artifact_versions ADD COLUMN IF NOT EXISTS quality_json JSONB;
       CREATE INDEX IF NOT EXISTS idx_versions_artifact ON artifact_versions(artifact_id, created_at DESC);
     `);
     this.initialized = true;
@@ -517,9 +521,9 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
   async createVersion(version: ArtifactVersion): Promise<ArtifactVersion> {
     await this.pool.query(
       `INSERT INTO artifact_versions (
-        id, artifact_id, version, status, entry_file, changelog, sections_json,
+        id, artifact_id, version, status, entry_file, changelog, sections_json, quality_json,
         total_bytes, file_count, files_json, created_by_email, published_by_email, published_at, created_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10::jsonb,$11,$12,$13,$14)`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9,$10,$11::jsonb,$12,$13,$14,$15)`,
       [
         version.id,
         version.artifactId,
@@ -528,6 +532,7 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
         version.entryFile,
         version.changelog,
         JSON.stringify(version.sections),
+        version.quality ? JSON.stringify(version.quality) : null,
         version.totalBytes,
         version.fileCount,
         JSON.stringify(version.files),

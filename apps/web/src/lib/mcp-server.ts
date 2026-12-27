@@ -77,7 +77,7 @@ export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): Mc
     {
       title: z.string().min(1).max(160).describe("Human-readable title"),
       description: z.string().max(1000).optional().describe("Short summary used in Dashboard and WhatsApp Open Graph preview"),
-      type: z.enum(["html", "markdown"]).optional().describe("Auto-detected if omitted"),
+      type: z.enum(["html", "markdown", "mermaid", "data"]).optional().describe("Auto-detected if omitted"),
       slug: z
         .string()
         .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
@@ -123,6 +123,12 @@ export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): Mc
         { baseUrl, forceDraft: true }
       );
 
+      const q = res.version.quality;
+      const qualityAlerts = q
+        ? q.checks
+            .filter((c) => c.severity !== "pass")
+            .map((c) => `[${c.severity.toUpperCase()}] ${c.label}: ${c.detail}`)
+        : [];
       const lines = [
         res.isNewVersion
           ? `Nova versão v${res.version.version} criada em RASCUNHO para "${res.artifact.title}".`
@@ -130,8 +136,9 @@ export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): Mc
         `Link de revisão / curadoria: ${res.versionUrl}`,
         `Link público após aprovação: ${res.url}`,
         `Seções detectadas (${res.version.sections.length}): ${res.version.sections.map((s) => `#${s.id}`).join(", ") || "nenhuma"}`,
+        q ? `Quality Gate: ${q.score}/100 (${q.status.toUpperCase()})${qualityAlerts.length ? ` — ${qualityAlerts.join(" | ")}` : ""}` : "",
         `Status: Rascunho (aprove na interface do Minerva para tornar Publicado).`,
-      ];
+      ].filter(Boolean);
 
       return {
         content: [
@@ -161,7 +168,7 @@ export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): Mc
     "List artifacts in Minerva filtered by search, type, accessMode, curation status, projectSlug, or label.",
     {
       search: z.string().optional(),
-      type: z.enum(["html", "markdown"]).optional(),
+      type: z.enum(["html", "markdown", "mermaid", "data"]).optional(),
       accessMode: z.enum(["public", "unlisted", "restricted"]).optional(),
       status: z.enum(["draft", "published"]).optional(),
       projectSlug: z.string().optional(),

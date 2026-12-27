@@ -2,7 +2,7 @@ import { z } from "zod";
 import { sanitizeArtifactPath } from "./mime.js";
 import { isValidSemVer } from "./semver.js";
 
-export const artifactTypeSchema = z.enum(["html", "markdown"]);
+export const artifactTypeSchema = z.enum(["html", "markdown", "mermaid", "data"]);
 
 export const artifactAccessModeSchema = z.enum(["public", "unlisted", "restricted"]);
 

@@ -143,7 +143,7 @@ export default async function ArtifactPage({
   }
 
   const file = await getArtifactFileBuffer(slug, activeVersion.version, activeVersion.entryFile);
-  const markdownContent = file ? file.buffer.toString("utf-8") : "# Conteúdo indisponível";
+  const textContent = file ? file.buffer.toString("utf-8") : "";
 
   return (
     <ArtifactViewerClient
@@ -152,7 +152,8 @@ export default async function ArtifactPage({
       activeVersion={activeVersion}
       role={role}
       canPublish={canPub}
-      markdownContent={markdownContent}
+      markdownContent={detail.type === "markdown" ? textContent || "# Conteúdo indisponível" : undefined}
+      textContent={textContent}
       rawDownloadUrl={rawEntryUrl}
     />
   );
