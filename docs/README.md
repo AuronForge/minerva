@@ -19,7 +19,7 @@ Bem-vindo à central de documentação do **Minerva**, o módulo de publicação
 | Documento | Escopo | O que você encontra |
 | :--- | :--- | :--- |
 | **[Product Discovery](./solution/discovery.md)** | Produto & Estratégia | Problema, tese, personas, JTBD, jornadas Mermaid, matriz de papéis e histórico entregue (`MVP`, `V1` e `V2`). |
-| **[Roadmap do Produto](./solution/roadmap.md)** | Produto & Estratégia | Linha de base `v1.0–v2.0`, próximos horizontes (`v2.1` Produção, `v3.0` Colaboração/Sign-off, `v4.0` Multi-Tenant/Hub), matriz de priorização e KPIs. |
+| **[Roadmap do Produto](./solution/roadmap.md)** | Produto & Estratégia | Linha de base `v1.0–v2.0`, próximos horizontes (`v2.1` Produção, `v3.0` Colaboração/Sign-off, `v4.0` Multi-Tenant/Hub), matriz de priorização e KPIs ([planilha CSV](./solution/roadmap-tracker.csv)). |
 | **[Arquitetura da Solução](./solution/arquitetura.md)** | Engenharia & Segurança | Estrutura do monorepo, diagramas de arquitetura, isolamento HTML em origem opaca, pipeline de publicação, SSO do Hub AuronForge e subdomínios. |
 | **[Modelo de Dados](./solution/modelo-de-dados.md)** | Dados & Persistência | Diagrama ER, esquema detalhado das 9 tabelas (paridade SQLite/PostgreSQL), migrações seguras e layout de arquivos em disco/S3. |
 | **[Referência da API REST](./solution/referencia-api.md)** | Integrações & Backend | Catálogo completo de rotas HTTP (`/api/auth/*`, `/api/hub/*`, `/api/artifacts/*`, `/api/projects/*`, `/api/templates/*`, `/api/domains/*`, `/api/raw/*`, `/api/mcp`). |

@@ -1,6 +1,8 @@
 # Roadmap do Produto — Minerva by AuronForge
 
 > **Posição atual (`v2.0.0`):** 100% da fundação planejada no Discovery (**MVP + V1 + V2 — 31/31 histórias**) está entregue, validada E2E e documentada. Este Roadmap organiza os **próximos horizontes de evolução** do Minerva como produto independente e como módulo fundacional do **Hub de Ferramentas de IA da AuronForge**.
+>
+> **Planilha de acompanhamento (CSV para Excel/Sheets ou DataTableViewer do Minerva):** [`roadmap-tracker.csv`](./roadmap-tracker.csv).
 
 ---
 
