@@ -86,7 +86,7 @@ const fileInputSchema = z.object({
 
 const server = new McpServer({
   name: "minerva-local-auronforge",
-  version: "2.0.0",
+  version: "1.0.0",
 });
 
 // Resource: AuronForge Authoring Guidelines (US-18)

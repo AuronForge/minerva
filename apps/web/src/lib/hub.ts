@@ -19,7 +19,7 @@ export function buildHubManifest(baseUrlOverride?: string): HubManifest {
     module: {
       id: "minerva",
       name: "Minerva",
-      version: "2.0.0",
+      version: "1.0.0",
       baseUrl,
     },
     sso: {
