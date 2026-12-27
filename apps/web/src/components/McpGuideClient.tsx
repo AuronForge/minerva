@@ -1,7 +1,16 @@
 "use client";
 
-import { Check, Copy, Cpu, Globe, ShieldCheck, Sparkles, Terminal } from "lucide-react";
+import { Activity, Check, CheckCircle2, Copy, Cpu, Globe, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import { useState } from "react";
+
+interface McpStatusProbe {
+  ok: boolean;
+  dialect?: string;
+  storageDriver?: string;
+  templatesCount?: number;
+  subdomainsEnabled?: boolean;
+  error?: string;
+}
 
 interface McpGuideClientProps {
   baseUrl: string;
@@ -42,8 +51,39 @@ function CopySnippet({ title, language, code }: { title: string; language: strin
 
 export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
   const [clientTab, setClientTab] = useState<"claude" | "gemini" | "antigravity" | "chatgpt">("claude");
+  const [probe, setProbe] = useState<McpStatusProbe | null>(null);
+  const [probing, setProbing] = useState(false);
   const normalizedPath = localMcpPath.replace(/\\/g, "/");
   const remoteEndpoint = `${baseUrl}/api/mcp`;
+
+  async function handleTestConnection() {
+    setProbing(true);
+    try {
+      const [healthRes, manifestRes] = await Promise.all([
+        fetch("/api/health"),
+        fetch("/api/hub/manifest"),
+      ]);
+      if (!healthRes.ok || !manifestRes.ok) {
+        setProbe({ ok: false, error: "Servidor respondeu com erro ao verificar status." });
+        return;
+      }
+      const health = (await healthRes.json()) as { database?: string };
+      const manifest = (await manifestRes.json()) as {
+        capabilities?: { storageDriver?: string; templatesCount?: number; subdomainsEnabled?: boolean };
+      };
+      setProbe({
+        ok: true,
+        dialect: health.database || "sqlite",
+        storageDriver: manifest.capabilities?.storageDriver || "local",
+        templatesCount: manifest.capabilities?.templatesCount ?? 4,
+        subdomainsEnabled: Boolean(manifest.capabilities?.subdomainsEnabled),
+      });
+    } catch {
+      setProbe({ ok: false, error: "Não foi possível conectar ao servidor Minerva." });
+    } finally {
+      setProbing(false);
+    }
+  }
 
   const stdioConfigJson = JSON.stringify(
     {
@@ -98,6 +138,41 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
         <p className="mt-2 max-w-3xl text-sm sm:text-base text-[var(--fg-muted)]">
           Toda publicação via MCP entra automaticamente como <strong>Rascunho (SemVer)</strong> para sua curadoria antes de virar <strong>Publicado</strong>. Os servidores também fornecem o guia visual e de seções da <strong>AuronForge</strong> (<code className="font-mono text-xs">minerva://guidelines/auronforge</code>).
         </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleTestConnection}
+            disabled={probing}
+            className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 py-2 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <Activity className="h-3.5 w-3.5 text-[var(--accent)]" />
+            {probing ? "Verificando..." : "Testar Conexão & Status MCP"}
+          </button>
+
+          {probe && (
+            <div
+              className={`inline-flex flex-wrap items-center gap-2 rounded-full border px-3 py-1 text-xs ${
+                probe.ok
+                  ? "border-[var(--success)]/40 bg-[var(--success-soft)] text-[var(--success)]"
+                  : "border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]"
+              }`}
+            >
+              {probe.ok ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>
+                    Online · DB: <strong>{probe.dialect}</strong> · Storage:{" "}
+                    <strong>{probe.storageDriver}</strong> · Templates:{" "}
+                    <strong>{probe.templatesCount}</strong>
+                  </span>
+                </>
+              ) : (
+                <span>{probe.error}</span>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Capabilities Highlight */}
@@ -214,8 +289,8 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
         <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
           {[
             '"Leia minerva://guidelines/auronforge, crie um dashboard comercial responsivo com data-minerva-section e publique em Rascunho no projeto cliente-acme."',
-            '"Publique a pasta ./proposta-q4 como nova versão minor (1.1.0) no slug proposta-acme no Minerva."',
-            '"Leia o conteúdo atual do artefato proposta-acme (habilitei o opt-in) e gere a versão 1.1.1 corrigindo a seção de cronograma."',
+            '"Leia o conteúdo e os comentários abertos (minerva_list_comments) do artefato proposta-acme e publique a versão 1.1.0 em Rascunho."',
+            '"Consulte minerva_get_artifact_analytics de proposta-acme para ver quem já leu antes da call e quais seções tiveram mais atenção."',
           ].map((p, idx) => (
             <div key={idx} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 italic text-[var(--fg-muted)]">
               {p}

@@ -64,7 +64,8 @@ Toda a documentação técnica, funcional e de produto está organizada em [`doc
 - **[Guia de Deploy & Operação](./docs/usage/deploy-e-operacao.md)** — Variáveis de ambiente, Docker + PostgreSQL, Resend, OAuth Google/Microsoft, Storage S3/R2, Subdomínios customizados e SSO do Hub AuronForge.
 
 ### Documentação da Solução
-- **[Product Discovery](./docs/solution/discovery.md)** — Visão, dores, personas, JTBD, jornadas de uso, governança e roadmap (100% entregue).
+- **[Product Discovery](./docs/solution/discovery.md)** — Visão, dores, personas, JTBD, jornadas de uso, governança e entregas concluídas.
+- **[Roadmap do Produto](./docs/solution/roadmap.md)** — Linha de base entregue (`v1.0`–`v2.0`) e próximos horizontes estratégicos (`v2.1`, `v3.0` e `v4.0` no Hub AuronForge).
 - **[Arquitetura da Solução](./docs/solution/arquitetura.md)** — Visão de componentes, fluxos de segurança, sandbox HTML em origem opaca, subdomínios, storage S3/R2 e integração com o Hub AuronForge.
 - **[Modelo de Dados & Persistência](./docs/solution/modelo-de-dados.md)** — Diagrama ER, dicionário das tabelas (SQLite/PostgreSQL), versionamento SemVer e persistência de bundles.
 - **[Referência da API REST](./docs/solution/referencia-api.md)** — Endpoints, autenticação, payloads e códigos de resposta.
