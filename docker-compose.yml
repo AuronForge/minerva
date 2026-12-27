@@ -8,13 +8,45 @@ services:
     environment:
       - PORT=3000
       - MINERVA_BASE_URL=${MINERVA_BASE_URL:-http://localhost:3000}
+      - MINERVA_ADMIN_EMAIL=${MINERVA_ADMIN_EMAIL:-admin@auronforge.local}
       - MINERVA_API_KEY=${MINERVA_API_KEY:-minerva-dev-key-change-me}
       - MINERVA_SESSION_SECRET=${MINERVA_SESSION_SECRET:-minerva-session-secret-change-me}
       - MINERVA_DATA_DIR=/data
-      # Uncomment below (and enable postgres profile) to run with PostgreSQL instead of SQLite:
-      # - DATABASE_URL=postgresql://minerva:minerva@postgres:5432/minerva
+      - MINERVA_DEV_OTP_PREVIEW=${MINERVA_DEV_OTP_PREVIEW:-false}
+      # Optional: PostgreSQL (enable --profile postgres)
+      - DATABASE_URL=${DATABASE_URL:-}
+      # Optional: Email delivery (Resend)
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - MINERVA_EMAIL_FROM=${MINERVA_EMAIL_FROM:-Minerva · AuronForge <no-reply@auronforge.local>}
+      # Optional: Social Login (Google & Microsoft OAuth 2.0)
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
+      - MICROSOFT_TENANT_ID=${MICROSOFT_TENANT_ID:-common}
+      # Optional: AuronForge Hub SSO & Custom Subdomains
+      - MINERVA_COOKIE_DOMAIN=${MINERVA_COOKIE_DOMAIN:-}
+      - AURONFORGE_HUB_SSO_SECRET=${AURONFORGE_HUB_SSO_SECRET:-}
+      - AURONFORGE_HUB_URL=${AURONFORGE_HUB_URL:-}
+      - MINERVA_BASE_DOMAIN=${MINERVA_BASE_DOMAIN:-}
+      - MINERVA_ENABLE_SUBDOMAINS=${MINERVA_ENABLE_SUBDOMAINS:-false}
+      # Optional: Object Storage (S3 / Cloudflare R2 / MinIO)
+      - MINERVA_STORAGE_DRIVER=${MINERVA_STORAGE_DRIVER:-local}
+      - MINERVA_S3_ENDPOINT=${MINERVA_S3_ENDPOINT:-}
+      - MINERVA_S3_BUCKET=${MINERVA_S3_BUCKET:-}
+      - MINERVA_S3_REGION=${MINERVA_S3_REGION:-auto}
+      - MINERVA_S3_ACCESS_KEY_ID=${MINERVA_S3_ACCESS_KEY_ID:-}
+      - MINERVA_S3_SECRET_ACCESS_KEY=${MINERVA_S3_SECRET_ACCESS_KEY:-}
+      - MINERVA_S3_PREFIX=${MINERVA_S3_PREFIX:-minerva/artifacts}
+      - MINERVA_S3_FORCE_PATH_STYLE=${MINERVA_S3_FORCE_PATH_STYLE:-true}
     volumes:
       - minerva_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     restart: unless-stopped
 
   postgres:
@@ -26,6 +58,11 @@ services:
       - POSTGRES_DB=minerva
     volumes:
       - minerva_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minerva -d minerva"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
 volumes:
