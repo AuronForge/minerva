@@ -1,21 +1,17 @@
 "use client";
 
-import type { HubManifest, SessionUser } from "@minerva/shared";
+import type { SessionUser } from "@minerva/shared";
 import {
   BookOpen,
   Cpu,
-  ExternalLink,
   FolderKanban,
-  LayoutGrid,
   LayoutTemplate,
   LogOut,
   Plus,
-  ShieldCheck,
   UserCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
@@ -54,54 +50,10 @@ export function MinervaLogo({ size = 30 }: { size?: number }) {
 export function Navbar({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [hubOpen, setHubOpen] = useState(false);
-  const [hubManifest, setHubManifest] = useState<HubManifest | null>(null);
-  const [handoffPending, setHandoffPending] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!hubOpen || hubManifest) return;
-    fetch("/api/hub/manifest")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: HubManifest | null) => {
-        if (data) setHubManifest(data);
-      })
-      .catch(() => {});
-  }, [hubOpen, hubManifest]);
 
   async function handleLogout() {
     await fetch("/api/auth/session", { method: "DELETE" });
     router.refresh();
-  }
-
-  async function openHubModule(moduleId: string, url: string) {
-    if (moduleId === "minerva") {
-      setHubOpen(false);
-      return;
-    }
-    if (!user) {
-      window.open(url, "_blank", "noopener,noreferrer");
-      setHubOpen(false);
-      return;
-    }
-    setHandoffPending(moduleId);
-    try {
-      const res = await fetch("/api/hub/handoff", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetModule: moduleId }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { token?: string };
-        const sep = url.includes("?") ? "&" : "?";
-        const target = data.token ? `${url}${sep}hub_token=${encodeURIComponent(data.token)}` : url;
-        window.open(target, "_blank", "noopener,noreferrer");
-      } else {
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
-    } finally {
-      setHandoffPending(null);
-      setHubOpen(false);
-    }
   }
 
   const navItems = [
@@ -114,113 +66,7 @@ export function Navbar({ user }: { user: SessionUser | null }) {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-4 sm:gap-5">
-          {/* AuronForge Hub Switcher (US-25) */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setHubOpen((v) => !v)}
-              title="AuronForge Hub · Módulos & SSO Unificado"
-              aria-label="Abrir seletor do Hub AuronForge"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                hubOpen
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
-              }`}
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </button>
-
-            {hubOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setHubOpen(false)} />
-                <div className="absolute left-0 top-10 z-50 w-80 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-xl">
-                  <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent)]">
-                        AuronForge Hub
-                      </p>
-                      <p className="text-xs text-[var(--fg-muted)]">Ecossistema &amp; SSO Unificado</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success)]">
-                      <ShieldCheck className="h-3 w-3" />
-                      SSO Ready
-                    </span>
-                  </div>
-
-                  <div className="mt-3 space-y-2">
-                    {(hubManifest?.modules || [
-                      {
-                        id: "minerva",
-                        name: "Minerva",
-                        tagline: "Publicação, curadoria e compartilhamento de artefatos IA",
-                        url: "/",
-                        status: "active" as const,
-                        ssoEnabled: true,
-                      },
-                    ]).map((mod) => {
-                      const isCurrent = mod.id === "minerva";
-                      return (
-                        <div
-                          key={mod.id}
-                          className={`rounded-xl border p-2.5 text-xs ${
-                            isCurrent
-                              ? "border-[var(--accent)]/50 bg-[var(--accent-soft)]/50"
-                              : "border-[var(--border)] bg-[var(--bg)]"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[var(--fg)]">{mod.name}</span>
-                            {isCurrent ? (
-                              <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-fg)]">
-                                Ativo
-                              </span>
-                            ) : mod.status === "active" && mod.url ? (
-                              <button
-                                type="button"
-                                disabled={handoffPending === mod.id}
-                                onClick={() => openHubModule(mod.id, mod.url!)}
-                                className="inline-flex items-center gap-1 rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)] hover:border-[var(--accent)] cursor-pointer"
-                              >
-                                {handoffPending === mod.id ? "Abrindo..." : "Abrir SSO"}
-                                <ExternalLink className="h-2.5 w-2.5" />
-                              </button>
-                            ) : (
-                              <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--fg-subtle)]">
-                                Em breve
-                              </span>
-                            )}
-                          </div>
-                          {mod.tagline && (
-                            <p className="mt-1 text-[11px] text-[var(--fg-muted)] leading-snug">
-                              {mod.tagline}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {hubManifest && (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2.5 text-[10px] font-mono text-[var(--fg-subtle)]">
-                      <span>Storage: {hubManifest.capabilities.storageDriver.toUpperCase()}</span>
-                      <span>·</span>
-                      <span>
-                        Subdomínios: {hubManifest.capabilities.subdomainsEnabled ? "ON" : "OFF"}
-                      </span>
-                      {hubManifest.sso.cookieDomain && (
-                        <>
-                          <span>·</span>
-                          <span>SSO: {hubManifest.sso.cookieDomain}</span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-
+        <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 group">
             <MinervaLogo size={32} />
             <div className="flex flex-col">
