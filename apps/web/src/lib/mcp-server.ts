@@ -29,7 +29,7 @@ const fileSchema = z.object({
 export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): McpServer {
   const server = new McpServer({
     name: "minerva-auronforge",
-    version: "1.0.0",
+    version: "1.1.0",
   });
 
   // Resource: AuronForge Authoring Guidelines (US-18)
