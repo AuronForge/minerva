@@ -44,14 +44,17 @@ Existem **3 formas** de criar um artefato no Minerva:
    - **Labels *(opcional)*** — palavras-chave separadas por vírgula (ex.: `proposta, q4, comercial`).
 4. Clique em **Publicar**. O artefato é criado na versão **`v1.0.0`** e abre imediatamente no visualizador.
 
-### Forma B — Começando de um Template pronto (`/templates`)
-1. Acesse **Templates** no menu superior.
+### Forma B — Usando os Kits de Templates IA (`/templates`)
+1. Acesse **Templates** no menu superior (acesso aberto, sem precisar fazer login).
 2. Escolha entre os 4 modelos oficiais:
    - **Proposta Comercial Executiva** *(Markdown com Deck de Slides `---`)*
    - **Dashboard Executivo Interativo** *(HTML/CSS/JS responsivo com filtros e gráfico SVG)*
    - **Análise Executiva & Diagnóstico** *(Markdown + diagrama Mermaid)*
    - **RFC Técnica & Arquitetura (ADR)** *(Markdown + diagrama de sequência)*
-3. Clique em **Usar Template**, informe o título e o nome do cliente → o Minerva gera automaticamente um **Rascunho `v1.0.0`** pronto para revisão.
+3. Em cada card, você tem os **3 entregáveis prontos**:
+   - **Baixar Exemplo (`.md` / `.html`):** arquivo completo de referência para inspecionar ou testar no Minerva.
+   - **Baixar Contexto (`.md`):** guia técnico estruturado para anexar na sua IA (Claude, ChatGPT, Gemini ou Antigravity) garantindo padrão visual, seções ancoráveis e nota máxima no Quality Gate.
+   - **Copiar Prompt** *(ou clicar em "Visualizar Kit & personalizar Prompt")*: prompt pronto para colar na IA com os seus dados reais e gerar o arquivo final para publicar em `/publish` ou via MCP.
 
 ### Forma C — Publicando direto da IA (Claude, Gemini, Antigravity, ChatGPT)
 Veja o passo a passo completo no **[Guia MCP](./guia-mcp.md)**. Toda publicação via MCP entra automaticamente em **Rascunho** para sua revisão.

@@ -157,6 +157,7 @@ O Minerva permite compartilhar o acesso MCP com colegas **sem entregar sua senha
 | `minerva_list_comments` | ✅ | ✅ | *(Opt-in)* Lê comentários (`open`/`resolved`) por seção se `allowMcpRead = true`. |
 | `minerva_get_artifact_analytics` | ✅ | ✅ | Consulta métricas pré-reunião (aberturas, checklist de destinatários, seções mais lidas). |
 | `minerva_list_templates` | ✅ | ✅ | Lista os 4 templates oficiais AuronForge. |
+| `minerva_get_template_kit` | ✅ | ✅ | Retorna o kit completo de um template: arquivo de exemplo, contexto técnico (`.md`) e prompt de geração. |
 | `minerva_create_from_template` | ✅ | ✅ | Instancia um template oficial em **Rascunho v1.0.0**. |
 | `minerva_update_artifact` | ✅ | ✅ | Atualiza metadados, projeto, acesso ou labels. |
 | `minerva_delete_artifact` | ✅ | ✅ | Exclui permanentemente um artefato (somente `owner`). |

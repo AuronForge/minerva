@@ -1,6 +1,7 @@
 import type {
   ArtifactAnalyticsSummary,
   ArtifactDetail,
+  ArtifactTemplateKit,
   ArtifactTemplateSummary,
   InstantiateTemplateInput,
   ListArtifactsQuery,
@@ -115,6 +116,17 @@ export class MinervaApiClient {
 
   async listTemplates(): Promise<{ items: ArtifactTemplateSummary[]; total: number }> {
     return this.request("/api/templates");
+  }
+
+  async getTemplateKit(
+    templateId: string,
+    vars?: { clientName?: string; topic?: string }
+  ): Promise<ArtifactTemplateKit> {
+    const params = new URLSearchParams();
+    if (vars?.clientName) params.set("clientName", vars.clientName);
+    if (vars?.topic) params.set("topic", vars.topic);
+    const qs = params.toString();
+    return this.request(`/api/templates/${encodeURIComponent(templateId)}${qs ? `?${qs}` : ""}`);
   }
 
   async createFromTemplate(

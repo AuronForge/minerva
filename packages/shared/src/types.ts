@@ -313,6 +313,19 @@ export interface ArtifactTemplateDefinition extends ArtifactTemplateSummary {
     authorName: string;
     dateLabel: string;
   }) => string;
+  renderContextMarkdown: () => string;
+  renderPrompt: (vars?: { clientName?: string; topic?: string }) => string;
+}
+
+export interface ArtifactTemplateKit {
+  template: ArtifactTemplateSummary;
+  entryFile: string;
+  exampleFilename: string;
+  contextFilename: string;
+  promptFilename: string;
+  exampleContent: string;
+  contextMarkdown: string;
+  promptText: string;
 }
 
 // --- V2: SSO Unificado do Hub AuronForge & Escala (US-25 / US-28) ---

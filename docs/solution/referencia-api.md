@@ -83,6 +83,8 @@ As rotas autenticadas aceitam qualquer um dos 3 métodos abaixo:
 | `POST /api/projects/[slug]/permissions` | `owner` | Adiciona permissão herdada por e-mail ou `@domínio`. |
 | `DELETE /api/projects/[slug]/permissions?emailOrDomain=...` | `owner` | Remove permissão herdada. |
 | `GET /api/templates` | Pública | Lista os 4 templates oficiais AuronForge. |
+| `GET /api/templates/[id]` | Pública | Retorna o Kit de Autoria IA completo (`exampleContent`, `contextMarkdown`, `promptText`). Aceita `?clientName=` e `?topic=`. |
+| `GET /api/templates/[id]/download?kind=example\|context\|prompt` | Pública | Faz download direto do arquivo de exemplo (`.html`/`.md`), do contexto para IA (`<id>-contexto-ia.md`) ou do prompt (`<id>-prompt.md`). |
 | `POST /api/templates/[id]/instantiate` | Autenticado | Instancia template em `Rascunho v1.0.0`. |
 | `GET /api/raw/[slug]/t/[token]/[...path]` | Token assinado | Serve arquivos de artefatos HTML com `CSP: sandbox` e injeta ponte `postMessage` de seções/impressão. |
 | `GET /api/og?slug=...` | Pública | Gera card dinâmico Open Graph (WhatsApp/Slack/Teams) protegendo dados de artefatos restritos. |
