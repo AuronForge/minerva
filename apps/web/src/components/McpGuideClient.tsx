@@ -1,6 +1,22 @@
 "use client";
 
-import { Activity, Check, CheckCircle2, Copy, Cpu, Globe, ShieldCheck, Sparkles, Terminal } from "lucide-react";
+import type { ApiKeyRecord, CreateApiKeyResult, SessionUser } from "@minerva/shared";
+import {
+  Activity,
+  Ban,
+  Check,
+  CheckCircle2,
+  Copy,
+  Cpu,
+  Globe,
+  KeyRound,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  UserPlus,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 interface McpStatusProbe {
@@ -15,6 +31,8 @@ interface McpStatusProbe {
 interface McpGuideClientProps {
   baseUrl: string;
   localMcpPath: string;
+  user: SessionUser | null;
+  initialKeys: ApiKeyRecord[];
 }
 
 function CopySnippet({ title, language, code }: { title: string; language: string; code: string }) {
@@ -49,12 +67,24 @@ function CopySnippet({ title, language, code }: { title: string; language: strin
   );
 }
 
-export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
+export function McpGuideClient({ baseUrl, localMcpPath, user, initialKeys }: McpGuideClientProps) {
   const [clientTab, setClientTab] = useState<"claude" | "gemini" | "antigravity" | "chatgpt">("claude");
   const [probe, setProbe] = useState<McpStatusProbe | null>(null);
   const [probing, setProbing] = useState(false);
+
+  // Scoped API Keys management (RM-08)
+  const [keys, setKeys] = useState<ApiKeyRecord[]>(initialKeys);
+  const [keyName, setKeyName] = useState("");
+  const [targetEmail, setTargetEmail] = useState(user?.email || "");
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const [freshSecret, setFreshSecret] = useState<{ secret: string; email: string; name: string } | null>(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
   const normalizedPath = localMcpPath.replace(/\\/g, "/");
   const remoteEndpoint = `${baseUrl}/api/mcp`;
+  const snippetApiKey = freshSecret?.secret || "SUA_MINERVA_API_KEY";
 
   async function handleTestConnection() {
     setProbing(true);
@@ -85,6 +115,61 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
     }
   }
 
+  async function handleCreateKey(e: React.FormEvent) {
+    e.preventDefault();
+    setKeyError(null);
+    setCreatingKey(true);
+    try {
+      const res = await fetch("/api/auth/api-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: keyName.trim(),
+          targetEmail: user?.isAdmin ? targetEmail.trim() || undefined : undefined,
+        }),
+      });
+      const data = (await res.json()) as CreateApiKeyResult & { error?: string };
+      if (!res.ok) {
+        setKeyError(data.error || "Não foi possível gerar a chave.");
+        return;
+      }
+      setKeys((prev) => [data.apiKey, ...prev]);
+      setFreshSecret({
+        secret: data.secretKey,
+        email: data.apiKey.userEmail,
+        name: data.apiKey.name,
+      });
+      setKeyName("");
+    } catch {
+      setKeyError("Erro de conexão ao gerar chave.");
+    } finally {
+      setCreatingKey(false);
+    }
+  }
+
+  async function handleRevokeKey(id: string, name: string) {
+    if (!window.confirm(`Revogar permanentemente a chave "${name}"? Qualquer CLI usando esta chave perderá o acesso imediatamente.`)) {
+      return;
+    }
+    setRevokingId(id);
+    try {
+      const res = await fetch(`/api/auth/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (res.ok) {
+        const now = new Date().toISOString();
+        setKeys((prev) => prev.map((k) => (k.id === id ? { ...k, revokedAt: now } : k)));
+      }
+    } finally {
+      setRevokingId(null);
+    }
+  }
+
+  async function copyFreshSecret() {
+    if (!freshSecret) return;
+    await navigator.clipboard.writeText(freshSecret.secret).catch(() => {});
+    setCopiedSecret(true);
+    setTimeout(() => setCopiedSecret(false), 1800);
+  }
+
   const stdioConfigJson = JSON.stringify(
     {
       mcpServers: {
@@ -93,7 +178,7 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
           args: [normalizedPath],
           env: {
             MINERVA_URL: baseUrl,
-            MINERVA_API_KEY: "SUA_MINERVA_API_KEY",
+            MINERVA_API_KEY: snippetApiKey,
           },
         },
       },
@@ -108,7 +193,7 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
         "minerva-remote": {
           url: remoteEndpoint,
           headers: {
-            Authorization: "Bearer SUA_MINERVA_API_KEY",
+            Authorization: `Bearer ${snippetApiKey}`,
           },
         },
       },
@@ -119,11 +204,11 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
 
   const claudeCliStdio = `claude mcp add minerva \\
   -e MINERVA_URL=${baseUrl} \\
-  -e MINERVA_API_KEY=SUA_MINERVA_API_KEY \\
+  -e MINERVA_API_KEY=${snippetApiKey} \\
   -- node "${normalizedPath}"`;
 
   const claudeCliRemote = `claude mcp add --transport http minerva-remote ${remoteEndpoint} \\
-  --header "Authorization: Bearer SUA_MINERVA_API_KEY"`;
+  --header "Authorization: Bearer ${snippetApiKey}"`;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 space-y-8">
@@ -173,6 +258,176 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
             </div>
           )}
         </div>
+      </section>
+
+      {/* Personal & Colleague Scoped API Keys (RM-08) */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
+              <KeyRound className="h-4 w-4 text-[var(--accent)]" />
+              Chaves de Acesso MCP (Pessoais &amp; Colegas)
+            </div>
+            <p className="mt-1 text-xs text-[var(--fg-muted)] max-w-2xl">
+              Gere chaves individuais (<code className="font-mono">mnv_...</code>) vinculadas ao e-mail de cada pessoa. A chave herda <strong>somente</strong> as permissões daquele e-mail (sem acesso administrativo), pode ser revogada a qualquer momento e preenche automaticamente os snippets abaixo.
+            </p>
+          </div>
+        </div>
+
+        {!user ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="text-[var(--fg-muted)]">
+              Faça login na biblioteca para emitir e gerenciar chaves individuais para seus CLIs ou colegas.
+            </span>
+            <Link
+              href="/projects"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 font-semibold text-[var(--accent-fg)]"
+            >
+              Entrar
+            </Link>
+          </div>
+        ) : (
+          <>
+            <form onSubmit={handleCreateKey} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className={user.isAdmin ? "sm:col-span-5" : "sm:col-span-9"}>
+                <label className="block text-[11px] font-medium text-[var(--fg-muted)] mb-1">
+                  Nome da chave *
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  value={keyName}
+                  onChange={(e) => setKeyName(e.target.value)}
+                  placeholder={user.isAdmin ? "Ex.: João — Claude Code ou Meu Notebook" : "Ex.: Meu Claude Code"}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
+                />
+              </div>
+
+              {user.isAdmin && (
+                <div className="sm:col-span-4">
+                  <label className="block text-[11px] font-medium text-[var(--fg-muted)] mb-1">
+                    E-mail do usuário / colega
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={targetEmail}
+                    onChange={(e) => setTargetEmail(e.target.value)}
+                    placeholder="joao@empresa.com"
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
+                  />
+                </div>
+              )}
+
+              <div className="sm:col-span-3 flex items-end">
+                <button
+                  type="submit"
+                  disabled={creatingKey}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+                >
+                  {user.isAdmin && targetEmail.trim().toLowerCase() !== user.email.toLowerCase() ? (
+                    <UserPlus className="h-3.5 w-3.5" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
+                  {creatingKey ? "Gerando..." : "Gerar Chave"}
+                </button>
+              </div>
+            </form>
+
+            {keyError && <p className="text-xs text-[var(--danger)]">{keyError}</p>}
+
+            {freshSecret && (
+              <div className="rounded-xl border border-[var(--success)]/45 bg-[var(--success-soft)] p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[var(--fg)]">
+                    Chave gerada para <span className="font-mono">{freshSecret.email}</span> ({freshSecret.name}) — copiada nos snippets abaixo!
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--draft)]">
+                    Exibição única: salve agora
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="flex-1 min-w-0 break-all rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--fg)]">
+                    {freshSecret.secret}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={copyFreshSecret}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-fg)] cursor-pointer shrink-0"
+                  >
+                    {copiedSecret ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedSecret ? "Copiada" : "Copiar chave"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {keys.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--fg-subtle)]">
+                  Chaves emitidas ({keys.filter((k) => !k.revokedAt).length} ativas)
+                </div>
+                <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
+                  {keys.map((k) => {
+                    const isRevoked = Boolean(k.revokedAt);
+                    return (
+                      <div
+                        key={k.id}
+                        className={`flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-xs ${
+                          isRevoked ? "opacity-60" : ""
+                        }`}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-[var(--fg)]">{k.name}</span>
+                            <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+                              {k.keyPrefix}…
+                            </code>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                isRevoked
+                                  ? "bg-[var(--danger-soft)] text-[var(--danger)]"
+                                  : "bg-[var(--success-soft)] text-[var(--success)]"
+                              }`}
+                            >
+                              {isRevoked ? "Revogada" : "Ativa"}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[var(--fg-subtle)]">
+                            Usuário: <span className="font-mono text-[var(--fg-muted)]">{k.userEmail}</span> · Criada em{" "}
+                            {new Date(k.createdAt).toLocaleDateString("pt-BR")}
+                            {k.lastUsedAt
+                              ? ` · Último uso: ${new Date(k.lastUsedAt).toLocaleString("pt-BR", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}`
+                              : " · Ainda não utilizada"}
+                          </div>
+                        </div>
+                        {!isRevoked && (
+                          <button
+                            type="button"
+                            disabled={revokingId === k.id}
+                            onClick={() => handleRevokeKey(k.id, k.name)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--danger)] hover:border-[var(--danger)] cursor-pointer disabled:opacity-50"
+                          >
+                            <Ban className="h-3 w-3" />
+                            {revokingId === k.id ? "Revogando..." : "Revogar"}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </section>
 
       {/* Capabilities Highlight */}
@@ -269,7 +524,7 @@ export function McpGuideClient({ baseUrl, localMcpPath }: McpGuideClientProps) {
               </div>
               <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
                 <div className="text-[var(--fg-subtle)]">Autenticação</div>
-                <div className="mt-1 font-mono text-[var(--fg)]">Authorization: Bearer SUA_MINERVA_API_KEY</div>
+                <div className="mt-1 font-mono text-[var(--fg)] break-all">Authorization: Bearer {snippetApiKey}</div>
               </div>
             </div>
             <CopySnippet

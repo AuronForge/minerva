@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getArtifactRecord, resolveArtifactRole } from "@/lib/artifacts";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { diffArtifactVersions } from "@/lib/diff";
 
 export async function GET(
@@ -8,7 +8,7 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) {
     return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   }

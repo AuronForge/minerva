@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import type { InstantiateTemplateInput } from "@minerva/shared";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { instantiateTemplateArtifact } from "@/lib/templates";
 
 export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) {
     return NextResponse.json({ error: "Autenticação necessária para usar templates." }, { status: 401 });
   }

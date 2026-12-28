@@ -41,6 +41,9 @@ As rotas autenticadas aceitam qualquer um dos 3 métodos abaixo:
 | `POST /api/auth/otp/verify` | Pública | Valida `{ email, code, name? }` e cria cookie de sessão `HttpOnly`. |
 | `GET /api/auth/oauth/[provider]` | Pública | Inicia fluxo OAuth 2.0 (`google` ou `microsoft`) com proteção `state` em cookie `HttpOnly`. |
 | `GET /api/auth/oauth/[provider]/callback` | Pública | Processa callback OAuth, unifica conta por e-mail e inicia sessão. |
+| `GET /api/auth/api-keys` | Autenticado | Lista chaves individuais `mnv_...` (usuário vê as próprias; admin vê todas). |
+| `POST /api/auth/api-keys` | Autenticado | Gera chave individual `{ name, targetEmail? }` com exibição única do segredo `mnv_...` (apenas admin gera para terceiros). |
+| `DELETE /api/auth/api-keys/[id]` | Dono ou Admin | Revoga imediatamente uma chave `mnv_...` (próximo uso retorna `401`). |
 
 ---
 

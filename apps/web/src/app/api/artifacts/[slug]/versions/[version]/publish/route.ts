@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { approveAndPublishVersion } from "@/lib/artifacts";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 
 function resolveBaseUrl(req: Request): string {
@@ -15,7 +15,7 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ slug: string; version: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
 
   try {

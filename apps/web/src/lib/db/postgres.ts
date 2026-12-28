@@ -3,6 +3,7 @@ import {
   compareSemVer,
   type AnalyticsDeviceType,
   type AnalyticsEventType,
+  type ApiKeyRecord,
   type ArtifactAnalyticsEvent,
   type ArtifactComment,
   type ArtifactRecord,
@@ -20,6 +21,7 @@ import type {
   DatabaseAdapter,
   ListArtifactsRawFilter,
   OtpCodeRecord,
+  StoredApiKeyRecord,
   UpdateArtifactPatch,
   UpdateProjectPatch,
 } from "./adapter";
@@ -90,6 +92,25 @@ function mapAnalyticsRow(row: Record<string, unknown>): ArtifactAnalyticsEvent {
     deviceType: (row.device_type ? String(row.device_type) : "desktop") as AnalyticsDeviceType,
     createdAt: toIso(row.created_at),
   };
+}
+
+function mapApiKeyRow(row: Record<string, unknown>): StoredApiKeyRecord {
+  return {
+    id: String(row.id),
+    userEmail: String(row.user_email),
+    name: String(row.name),
+    keyPrefix: String(row.key_prefix),
+    keyHash: String(row.key_hash),
+    createdByEmail: String(row.created_by_email),
+    lastUsedAt: toIsoOrNull(row.last_used_at),
+    revokedAt: toIsoOrNull(row.revoked_at),
+    createdAt: toIso(row.created_at),
+  };
+}
+
+function toPublicApiKey(rec: StoredApiKeyRecord): ApiKeyRecord {
+  const { keyHash: _keyHash, ...pub } = rec;
+  return pub;
 }
 
 function mapCommentRow(row: Record<string, unknown>): ArtifactComment {
@@ -295,6 +316,19 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
         created_at TIMESTAMPTZ NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_analytics_artifact ON artifact_analytics_events(artifact_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS api_keys (
+        id TEXT PRIMARY KEY,
+        user_email TEXT NOT NULL,
+        name TEXT NOT NULL,
+        key_prefix TEXT NOT NULL,
+        key_hash TEXT NOT NULL UNIQUE,
+        created_by_email TEXT NOT NULL,
+        last_used_at TIMESTAMPTZ,
+        revoked_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_api_keys_user ON api_keys(user_email, created_at DESC);
     `);
     this.initialized = true;
   }
@@ -779,5 +813,57 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
           [artifactId]
         );
     return res.rows.map(mapAnalyticsRow);
+  }
+
+  async createApiKey(record: StoredApiKeyRecord): Promise<ApiKeyRecord> {
+    await this.pool.query(
+      `INSERT INTO api_keys (
+        id, user_email, name, key_prefix, key_hash, created_by_email, last_used_at, revoked_at, created_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [
+        record.id,
+        record.userEmail.toLowerCase(),
+        record.name,
+        record.keyPrefix,
+        record.keyHash,
+        record.createdByEmail.toLowerCase(),
+        record.lastUsedAt,
+        record.revokedAt,
+        record.createdAt,
+      ]
+    );
+    return toPublicApiKey(record);
+  }
+
+  async getApiKeyByHash(keyHash: string): Promise<StoredApiKeyRecord | null> {
+    const res = await this.pool.query("SELECT * FROM api_keys WHERE key_hash = $1", [keyHash]);
+    return res.rows[0] ? mapApiKeyRow(res.rows[0]) : null;
+  }
+
+  async getApiKeyById(id: string): Promise<ApiKeyRecord | null> {
+    const res = await this.pool.query("SELECT * FROM api_keys WHERE id = $1", [id]);
+    return res.rows[0] ? toPublicApiKey(mapApiKeyRow(res.rows[0])) : null;
+  }
+
+  async listApiKeys(userEmail?: string): Promise<ApiKeyRecord[]> {
+    const res = userEmail
+      ? await this.pool.query(
+          "SELECT * FROM api_keys WHERE user_email = $1 ORDER BY created_at DESC",
+          [userEmail.toLowerCase()]
+        )
+      : await this.pool.query("SELECT * FROM api_keys ORDER BY created_at DESC");
+    return res.rows.map((r) => toPublicApiKey(mapApiKeyRow(r)));
+  }
+
+  async touchApiKeyLastUsed(id: string, usedAt: string): Promise<void> {
+    await this.pool.query("UPDATE api_keys SET last_used_at = $1 WHERE id = $2", [usedAt, id]);
+  }
+
+  async revokeApiKey(id: string, revokedAt: string): Promise<boolean> {
+    const res = await this.pool.query(
+      "UPDATE api_keys SET revoked_at = $1 WHERE id = $2 AND revoked_at IS NULL",
+      [revokedAt, id]
+    );
+    return (res.rowCount ?? 0) > 0;
   }
 }

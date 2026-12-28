@@ -71,9 +71,13 @@ claude mcp add minerva \
 
 ---
 
-## 3. Regras de Segurança & Governança do MCP
+## 3. Chaves Individuais para Colegas (`mnv_...`) & Regras de Segurança
 
-1. **Rascunho por padrão (`forceDraft: true`):**
+1. **Chaves individuais por usuário (`mnv_...`):**
+   - Na página **`/mcp`** (logado), você pode emitir chaves nomeadas (ex.: *"João — Claude Code"*, *"Meu Notebook"*) vinculadas ao seu e-mail ou — como Admin — ao e-mail de um colega.
+   - A chave é armazenada apenas como hash **SHA-256**, exibida uma única vez, herda **estritamente** as permissões do e-mail vinculado (sem privilégios de admin) e pode ser revogada com efeito imediato.
+   - Ao gerar uma chave em `/mcp`, todos os snippets abaixo (Claude Code, Gemini CLI, Antigravity e ChatGPT) são preenchidos automaticamente para você enviar prontos ao colega.
+2. **Rascunho por padrão (`forceDraft: true`):**
    - Toda publicação originada pelo MCP entra **obrigatoriamente em `Rascunho`**, mesmo quando atualiza um artefato já publicado. Isso impede que uma geração imprevista sobrescreva o link que o cliente está visualizando.
    - O retorno da tool traz o link direto de revisão (`versionUrl`), as seções detectadas e o score do **Quality Gate**.
 2. **Leitura Estritamente Opt-In (`allowMcpRead`):**
