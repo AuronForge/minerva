@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { deleteCommentForUser, updateCommentStatusForUser } from "@/lib/comments";
 
 export async function PATCH(
@@ -8,7 +8,7 @@ export async function PATCH(
   context: { params: Promise<{ slug: string; id: string }> }
 ) {
   const { slug, id } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   try {
     const body = await req.json();
     const updated = await updateCommentStatusForUser(slug, id, body, user);
@@ -34,7 +34,7 @@ export async function DELETE(
   context: { params: Promise<{ slug: string; id: string }> }
 ) {
   const { slug, id } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   try {
     const deleted = await deleteCommentForUser(slug, id, user);
     if (!deleted) return NextResponse.json({ error: "Comentário não encontrado." }, { status: 404 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getArtifactFileBuffer, getArtifactRecord, resolveArtifactRole } from "@/lib/artifacts";
-import { getSessionUserFromRequest, verifyRawAccessToken } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
+import { verifyRawAccessToken } from "@/lib/auth";
 import { injectHtmlSectionBridge } from "@/lib/sections";
 
 /**
@@ -40,7 +41,7 @@ export async function GET(
   }
 
   if (!authorizedByToken) {
-    const user = getSessionUserFromRequest(req);
+    const user = await resolveSessionUserFromRequest(req);
     const role = await resolveArtifactRole(record, user);
     if (!role) {
       return NextResponse.json({ error: "Acesso restrito a e-mails autorizados." }, { status: 403 });

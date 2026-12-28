@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { readArtifactContentForMcp } from "@/lib/artifacts";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 
 export async function GET(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
 
   try {

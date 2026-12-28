@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { listArtifactsForUser, publishArtifact } from "@/lib/artifacts";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 
 function resolveBaseUrl(req: Request): string {
@@ -15,7 +15,7 @@ function resolveBaseUrl(req: Request): string {
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
-    const user = getSessionUserFromRequest(req);
+    const user = await resolveSessionUserFromRequest(req);
     const result = await listArtifactsForUser(
       {
         search: url.searchParams.get("search") || undefined,
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) {
     return NextResponse.json(
       { error: "Autenticação necessária. Faça login via OTP por e-mail ou envie Authorization: Bearer <MINERVA_API_KEY>." },

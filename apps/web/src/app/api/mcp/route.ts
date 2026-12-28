@@ -1,6 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { NextResponse } from "next/server";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 import { createMinervaMcpServer } from "@/lib/mcp-server";
 
@@ -34,7 +34,7 @@ function attachCors(res: Response): Response {
 }
 
 async function handleMcpRequest(req: Request): Promise<Response> {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) {
     return attachCors(
       NextResponse.json(
