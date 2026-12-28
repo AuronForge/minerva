@@ -19,7 +19,7 @@ Este é o caminho mais rápido e econômico para colocar o Minerva no ar em ~10 
 
 ### Passo 1 — Clonar e gerar segredos fortes
 ```bash
-git clone https://github.com/Eduk29/minerva.git
+git clone https://github.com/AuronForge/minerva.git
 cd minerva
 cp .env.example .env
 

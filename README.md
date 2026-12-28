@@ -31,7 +31,7 @@ Escolha o modo que preferir: **Opção A (Local com Node.js)** para desenvolver/
 ### Passo 1 — Clonar e instalar dependências
 
 ```bash
-git clone https://github.com/Eduk29/minerva.git
+git clone https://github.com/AuronForge/minerva.git
 cd minerva
 npm install
 ```
@@ -103,7 +103,7 @@ Pronto! Agora você já pode **publicar seu primeiro artefato** em `/publish`, u
 Ideal para rodar em servidor/VPS ou sem instalar Node.js 22 localmente:
 
 ```bash
-git clone https://github.com/Eduk29/minerva.git
+git clone https://github.com/AuronForge/minerva.git
 cd minerva
 cp .env.example .env
 # Edite .env na raiz (troque MINERVA_API_KEY, MINERVA_SESSION_SECRET e MINERVA_BASE_URL)
