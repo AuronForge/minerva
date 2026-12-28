@@ -1,4 +1,8 @@
-import type { ArtifactTemplateDefinition, ArtifactTemplateSummary } from "./types.js";
+import type {
+  ArtifactTemplateDefinition,
+  ArtifactTemplateKit,
+  ArtifactTemplateSummary,
+} from "./types.js";
 
 function escapeHtml(text: string): string {
   return text
@@ -107,6 +111,51 @@ flowchart LR
 2. Alinhar ajustes finos de escopo na reunião de validação.
 3. Formalizar o aceite para kick-off imediato na próxima semana.
 `,
+    renderContextMarkdown: () => `# Contexto IA — Template: Proposta Comercial Executiva (Minerva · AuronForge)
+
+> **Como usar este arquivo:** anexe este \`.md\` na sua IA favorita (Claude, ChatGPT, Gemini ou Antigravity) junto com o prompt de geração. Ele instrui o modelo a produzir uma **Proposta Comercial em Markdown** 100% compatível com o **Minerva by AuronForge** (Links Diretos para Seções, Deck de Slides, Diagrama Mermaid, Exportação PDF e Quality Gate 100/100).
+
+## 1. Formato de Saída Obrigatório
+- **Tipo de arquivo:** Markdown (\`.md\`), codificação UTF-8, pronto para upload direto em \`/publish\` ou publicação via MCP (\`minerva_publish_artifact\`).
+- **Idioma e tom:** Português do Brasil (pt-BR), executivo, objetivo, orientado a valor e decisão (evite jargão técnico excessivo fora da seção de arquitetura).
+- **Compatibilidade com Deck de Slides:** separe cada bloco principal com uma linha contendo apenas \`---\` para que o **Modo Apresentação (tecla F)** do Minerva transforme automaticamente a proposta em slides navegáveis com \`←\` / \`→\`.
+
+## 2. Estrutura de Seções Obrigatória (Headings Ancoráveis)
+O Minerva indexa automaticamente todos os títulos \`H1\`–\`H3\` para gerar **links diretos de seção** (\`/a/slug#secao\`). Mantenha esta sequência:
+
+1. \`# <Título da Proposta>\` + blockquote inicial com **Cliente**, **Preparado por** e **Data**.
+2. \`## Sumário Executivo\` — síntese em 1 parágrafo + tabela de indicadores-chave (*Linha de Base* vs *Meta Esperada*).
+3. \`---\` + \`## Diagnóstico & Objetivos\` — subseções \`### Dores Mapeadas\` (lista numerada) e \`### Objetivos do Projeto\` (bullets objetivos).
+4. \`---\` + \`## Arquitetura da Entrega\` — inclua **1 diagrama Mermaid** (\`\`\`mermaid flowchart LR ...\`\`\`) illustrando o fluxo da solução + bullets das frentes incluídas.
+5. \`---\` + \`## Cronograma & Marcos\` — tabela Markdown com colunas: *Fase | Período | Entregável Principal | Critério de Aceite*.
+6. \`---\` + \`## Investimento & Condições\` — tabela comparativa com 2 ou 3 opções (*Essencial* vs *Completa (Recomendada)*) + blockquote de validade da proposta e condições comerciais.
+7. \`---\` + \`## Próximos Passos\` — 3 ações numeradas e objetivas orientando revisão via painel **Comentários** do Minerva e kick-off.
+
+## 3. Regras de Qualidade (Quality Gate Minerva)
+- **Zero segredos ou dados sensíveis internos:** nunca inclua chaves de API, tokens, senhas ou credenciais reais.
+- **Mermaid válido:** use apenas \`flowchart LR\` ou \`flowchart TD\` com labels curtos entre colchetes \`A["Texto"]\` (evite parênteses sem aspas ou tags HTML dentro de nós Mermaid).
+- **Tabelas limpas:** use alinhamento GFM (\`:---\`, \`:---:\`) e máximo de 4–5 colunas para excelente legibilidade em celular/tablet e impressão PDF.
+- **Sem wrappers desnecessários:** devolva apenas o conteúdo final do arquivo \`.md\` (sem explicações antes/depois, pronto para salvar ou publicar).
+`,
+    renderPrompt: (vars) => {
+      const client = vars?.clientName?.trim() || "[NOME DO CLIENTE / EMPRESA]";
+      const topic = vars?.topic?.trim() || "[OBJETIVO DO PROJETO / SOLUÇÃO PROPOSTA]";
+      return `Atue como Consultor Sênior da AuronForge. Usando rigorosamente o arquivo de contexto "proposta-comercial-contexto-ia.md" em anexo, gere uma Proposta Comercial Executiva completa em Markdown (.md) pronta para publicar no Minerva.
+
+Dados reais para preencher a proposta:
+- Cliente: ${client}
+- Projeto / Tema: ${topic}
+- Principais dores do cliente: [DESCREVA 2 A 3 DORES REAIS]
+- Escopo e entregáveis desejados: [LISTE AS FRENTES OU ENTREGAS]
+- Prazo estimado: [EX.: 6 SEMANAS / 3 SPRINTS]
+- Opções de investimento e condições: [VALORES, FORMA DE PAGAMENTO E VALIDADE]
+- Responsável / Autor: [SEU NOME]
+
+Requisitos obrigatórios:
+1. Siga exatamente a estrutura de seções e os separadores de slides (---) definidos no contexto.
+2. Inclua 1 diagrama Mermaid (flowchart LR) representando a jornada da entrega.
+3. Devolva o arquivo Markdown completo pronto para salvar como proposta.md (ou publicar via MCP no Minerva em Rascunho).`;
+    },
   },
   {
     id: "dashboard-executivo",
@@ -398,6 +447,60 @@ flowchart LR
 </body>
 </html>`;
     },
+    renderContextMarkdown: () => `# Contexto IA — Template: Dashboard Executivo Interativo (Minerva · AuronForge)
+
+> **Como usar este arquivo:** anexe este \`.md\` na sua IA favorita (Claude, ChatGPT, Gemini ou Antigravity) junto com o prompt de geração. Ele garante que o **HTML/CSS/JS** gerado respeite a identidade **Prisma Editorial Tech (AuronForge)**, funcione perfeitamente no **sandbox isolado do Minerva** (mobile, tablet e desktop) e atinja nota alta no **Quality Gate**.
+
+## 1. Formato de Saída Obrigatório
+- **Arquivo único autocontido:** \`index.html\` completo (\`<!DOCTYPE html>\` + \`<style>\` + \`<script>\`), sem depender de CDNs externos (Chart.js CDN, Tailwind CDN, Google Fonts externas podem falhar offline ou em redes corporativas).
+- **Responsividade obrigatória:** inclua \`<meta name="viewport" content="width=device-width, initial-scale=1.0" />\` no \`<head>\` e use CSS Grid fluido (\`repeat(auto-fit, minmax(210px, 1fr))\`) + \`overflow-x: auto\` em tabelas.
+- **Sandbox-safe:** o Minerva executa HTML em origem opaca (sem \`allow-same-origin\`). **Não use** \`localStorage\`, \`sessionStorage\`, \`document.cookie\` nem requisições a APIs privadas externas. Mantenha os dados estruturados em um objeto \`const DATA = { ... }\` dentro do \`<script>\`.
+
+## 2. Identidade Visual AuronForge (Prisma Editorial Tech)
+Use os tokens abaixo no \`:root\`:
+- Fundo página: \`#f8fafc\` · Superfície cards: \`#ffffff\` · Borda: \`#e2e8f0\`
+- Texto principal: \`#101419\` · Texto secundário: \`#52606d\`
+- Hero dark executivo: \`linear-gradient(135deg, #101419 0%, #004e6e 100%)\`
+- Primária Petrol: \`#006b95\` · Destaque Cyan: \`#00a6e2\` · Destaque Claro: \`#71d1f6\`
+- Acento Focal AuronForge Gold: \`#ffc400\` (losango \`transform: rotate(45deg)\` no eyebrow)
+- Sucesso: \`#0d9488\` · Atenção: \`#b45309\` · Tipografia: \`Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif\`
+
+## 3. Marcação de Seções do Minerva (Obrigatória!)
+Para que os **Links Diretos para Seções (\`#secao\`)**, o **Modo Apresentação (\`F\`)** e o **Analytics por Seção** funcionem automaticamente no Minerva, envolva cada bloco em uma tag \`<section>\` com \`id\` único (kebab-case) e atributo \`data-minerva-section\`:
+
+\`\`\`html
+<section id="visao-geral" data-minerva-section="Visão Geral & KPIs">...</section>
+<section id="evolucao" data-minerva-section="Evolução & Tendência">...</section>
+<section id="detalhamento" data-minerva-section="Detalhamento por Iniciativa">...</section>
+<section id="decisoes" data-minerva-section="Decisões & Plano de Ação">...</section>
+\`\`\`
+
+## 4. Interatividade, Gráficos & Impressão PDF
+- **Filtros interativos:** inclua abas/filtros no cabeçalho (ex.: por trimestre, região ou cenário) que atualizam dinamicamente KPIs, gráfico SVG e tabela.
+- **Gráficos SVG nativos:** renderize barras, linhas ou comparativos em \`<svg viewBox="0 0 720 220" width="100%">\` com rótulos legíveis.
+- **Exportação PDF limpa:** adicione \`@media print\` ocultando botões de filtro e mantendo \`-webkit-print-color-adjust: exact; print-color-adjust: exact;\`.
+- **Quality Gate:** não deixe links relativos quebrados (\`./style.css\` inexistente) nem chaves/tokens no código.
+`,
+    renderPrompt: (vars) => {
+      const client = vars?.clientName?.trim() || "[NOME DO CLIENTE / ÁREA]";
+      const topic = vars?.topic?.trim() || "[TEMA DO DASHBOARD · EX.: PERFORMANCE COMERCIAL Q1–Q3]";
+      return `Atue como Especialista em Visualização de Dados e UI da AuronForge. Usando rigorosamente o arquivo de contexto "dashboard-executivo-contexto-ia.md" em anexo, crie um Dashboard Executivo Interativo em arquivo único (index.html) pronto para publicar no Minerva.
+
+Dados reais para alimentar o dashboard:
+- Cliente / Organização: ${client}
+- Título / Recorte do Dashboard: ${topic}
+- Períodos ou filtros desejados (abas): [EX.: Q1, Q2, Q3, Consolidado]
+- KPIs principais (com valores e variação): [COLE AQUI SEUS NÚMEROS / MÉTRICAS]
+- Série temporal ou comparativo para o gráfico SVG: [COLE OS DADOS POR MÊS/CATEGORIA]
+- Linhas da tabela de iniciativas / projetos: [NOME, OWNER, AVANÇO, IMPACTO, STATUS]
+- Principais decisões ou alertas para o bloco final: [LISTE 2 A 3 PONTOS]
+
+Requisitos obrigatórios:
+1. Arquivo único index.html 100% autocontido (sem CDNs externos, sem localStorage).
+2. Todas as 4 seções marcadas com id + data-minerva-section="...".
+3. Paleta Prisma Editorial Tech AuronForge, 100% responsivo para celular/tablet e pronto para PDF (@media print).
+4. Devolva apenas o código HTML completo pronto para salvar como index.html.`;
+    },
   },
   {
     id: "analise-executiva",
@@ -465,6 +568,47 @@ flowchart TD
 2. **Dias 31–60:** expandir para times adjacentes e automatizar coleta de métricas.
 3. **Dias 61–90:** revisar ROI real, ajustar governança e formalizar o roadmap do trimestre seguinte.
 `,
+    renderContextMarkdown: () => `# Contexto IA — Template: Análise Executiva & Diagnóstico (Minerva · AuronForge)
+
+> **Como usar este arquivo:** anexe este \`.md\` na sua IA favorita (Claude, ChatGPT, Gemini ou Antigravity) junto com o prompt de geração para criar um **Relatório de Análise Executiva** pronto para leitura no celular, comentários por seção e PDF executivo no **Minerva by AuronForge**.
+
+## 1. Formato de Saída Obrigatório
+- **Tipo de arquivo:** Markdown (\`.md\`) UTF-8 com GFM (GitHub Flavored Markdown) e 1 diagrama **Mermaid** nativo.
+- **Estilo editorial:** pirâmide de Minto (comece pela conclusão e recomendação central logo na *Síntese Executiva*, antes de detalhar causas e evidências).
+- **Leitura escaneável:** parágrafos curtos (máx. 3 linhas), bullets com termos-chave em **negrito** e tabelas comparativas objetivas.
+
+## 2. Estrutura de Seções Obrigatória (Headings Ancoráveis)
+1. \`# <Título da Análise>\` + blockquote de metadados (**Organização**, **Autor**, **Data**).
+2. \`## Síntese Executiva\` — resposta direta em 1 parágrafo + \`### Principais Conclusões\` (3 bullets de alto impacto).
+3. \`## Mapa de Causas & Gargalos\` — inclua **1 diagrama Mermaid** (\`\`\`mermaid flowchart TD ...\`\`\`) conectando causas-raiz aos impactos no negócio.
+4. \`## Matriz de Prioridades\` — tabela com colunas: *Iniciativa | Impacto | Esforço | Horizonte | Recomendação*.
+5. \`## Riscos & Mitigações\` — bullets no formato \`**Risco:** mitigação objetiva\`.
+6. \`## Plano de Ação 30/60/90\` — lista numerada clara para Dias 1–30, Dias 31–60 e Dias 61–90 com donos e entregas verificáveis.
+
+## 3. Regras de Qualidade (Quality Gate Minerva)
+- **Mermaid válido:** use \`flowchart TD\` com labels simples entre colchetes \`A["Texto"]\`.
+- **Sem dados fictícios ocultos:** quando faltar algum dado real do usuário, sinalize explicitamente como \`[A confirmar]\` em vez de inventar métricas silenciosamente.
+- **Zero segredos ou credenciais:** nunca inclua senhas, chaves ou dados pessoais sensíveis não autorizados.
+- **Pronto para publicação:** retorne apenas o Markdown final pronto para salvar como \`analise-executiva.md\`.
+`,
+    renderPrompt: (vars) => {
+      const client = vars?.clientName?.trim() || "[NOME DA ORGANIZAÇÃO / ÁREA]";
+      const topic = vars?.topic?.trim() || "[TEMA DO DIAGNÓSTICO / PROBLEMA ANALISADO]";
+      return `Atue como Estrategista e Analista Executivo Sênior da AuronForge. Usando rigorosamente o arquivo de contexto "analise-executiva-contexto-ia.md" em anexo, produza uma Análise Executiva & Diagnóstico completa em Markdown (.md) pronta para publicar no Minerva.
+
+Insumos reais para a análise:
+- Organização / Cliente: ${client}
+- Tema / Problema analisado: ${topic}
+- Contexto e fatos observados (dados, entrevistas, métricas): [COLE AQUI SUAS ANOTAÇÕES OU DADOS BRUTOS]
+- Restrições conhecidas (orçamento, prazo, equipe): [DESCREVA RESTRIÇÕES]
+- Decisão esperada na reunião: [EX.: APROVAR PLANO DE 90 DIAS / PRIORIZAR 2 INICIATIVAS]
+
+Requisitos obrigatórios:
+1. Aplique a estrutura de 5 seções do contexto (começando pela Síntese Executiva).
+2. Inclua 1 diagrama Mermaid (flowchart TD) mapeando causas-raiz e gargalos.
+3. Preencha a Matriz de Prioridades e o Plano de Ação 30/60/90 com recomendações concretas.
+4. Devolva apenas o conteúdo Markdown final pronto para salvar como analise-executiva.md.`;
+    },
   },
   {
     id: "rfc-tecnica",
@@ -539,15 +683,105 @@ sequenceDiagram
 2. **Fase 2 (Produção Gradual):** liberar para projetos internos e monitorar métricas por 48h.
 3. **Rollback:** manter compatibilidade retroativa no banco e permitir retorno imediato via variável de ambiente.
 `,
+    renderContextMarkdown: () => `# Contexto IA — Template: RFC Técnica & Arquitetura / ADR (Minerva · AuronForge)
+
+> **Como usar este arquivo:** anexe este \`.md\` na sua IA favorita (Claude, ChatGPT, Gemini ou Antigravity) junto com o prompt de geração para produzir uma **RFC Técnica / ADR** estruturada e pronta para revisão de engenharia no **Minerva by AuronForge**.
+
+## 1. Formato de Saída Obrigatório
+- **Tipo de arquivo:** Markdown (\`.md\`) UTF-8 com GFM, blocos de código tipados (quando necessário) e **1 diagrama Mermaid** de arquitetura/sequência.
+- **Tom:** técnico, preciso, explícito sobre trade-offs, limites de escala, segurança e plano de rollback.
+
+## 2. Estrutura de Seções Obrigatória (Headings Ancoráveis)
+1. \`# RFC: <Título da Proposta Técnica>\` + blockquote com **Status**, **Contexto**, **Autor** e **Data**.
+2. \`## Contexto & Problema\` — motivação técnica, gargalos atuais + \`### Requisitos Não-Funcionais\` (latência, disponibilidade, segurança, custo).
+3. \`## Arquitetura Proposta\` — descrição objetiva dos componentes + **1 diagrama Mermaid** (\`sequenceDiagram\` ou \`flowchart LR\`) mostrando o fluxo ponta a ponta.
+4. \`## Alternativas & Trade-offs\` — tabela comparativa obrigatória (*Alternativa | Prós | Contras | Decisão*) com pelo menos 2 alternativas descartadas e justificativa clara.
+5. \`## Segurança & Observabilidade\` — autenticação/autorização, proteção de dados, logs, métricas e alertas.
+6. \`## Plano de Rollout & Rollback\` — fases de entrega incremental (Canary → Gradual) e procedimento objetivo de reversão sem perda de dados.
+
+## 3. Regras de Qualidade (Quality Gate Minerva)
+- **Zero segredos reais:** use sempre placeholders como \`<API_KEY>\` ou \`process.env.SECRET\` em exemplos de código (o Quality Gate do Minerva reprova tokens reais!).
+- **Mermaid válido:** teste mentalmente a sintaxe (\`sequenceDiagram\` com \`participant Alias as Nome\` ou \`flowchart LR\`).
+- **Seções limpas:** use \`##\` para cada bloco principal para habilitar **Links Diretos para Seções** e **Comentários ancorados** durante o review técnico.
+- **Pronto para publicação:** devolva apenas o conteúdo final de \`rfc-arquitetura.md\`.
+`,
+    renderPrompt: (vars) => {
+      const client = vars?.clientName?.trim() || "[SISTEMA / TIME / PRODUTO]";
+      const topic = vars?.topic?.trim() || "[DECISÃO ARQUITETURAL OU FEATURE TÉCNICA]";
+      return `Atue como Staff Software Architect da AuronForge. Usando rigorosamente o arquivo de contexto "rfc-tecnica-contexto-ia.md" em anexo, escreva uma RFC Técnica & Arquitetura (ADR) completa em Markdown (.md) pronta para revisão no Minerva.
+
+Dados reais da proposta técnica:
+- Sistema / Produto: ${client}
+- Proposta / Decisão Técnica: ${topic}
+- Problema atual ou gargalo: [DESCREVA O PROBLEMA, ESCALA OU DÍVIDA TÉCNICA]
+- Stack e restrições existentes: [EX.: NEXT.JS, POSTGRESQL, S3/R2, ZERO DEPENDÊNCIAS PESADAS]
+- Alternativas que você já considerou: [LISTE 2 A 3 OPÇÕES]
+- Requisitos críticos (SLA, latência, segurança): [INFORME OS REQUISITOS]
+
+Requisitos obrigatórios:
+1. Siga as 5 seções obrigatórias do contexto com rigor técnico.
+2. Inclua 1 diagrama Mermaid (sequenceDiagram ou flowchart LR) detalhando o fluxo entre componentes.
+3. Preencha a tabela de Alternativas & Trade-offs e um plano concreto de Rollout & Rollback.
+4. Nunca insira credenciais reais; devolva apenas o Markdown final pronto para salvar como rfc-arquitetura.md.`;
+    },
   },
 ];
 
 export function listArtifactTemplates(): ArtifactTemplateSummary[] {
   return AURONFORGE_TEMPLATES.map(
-    ({ entryFile: _entry, renderContent: _render, ...summary }) => summary
+    ({
+      entryFile: _entry,
+      renderContent: _render,
+      renderContextMarkdown: _ctx,
+      renderPrompt: _prompt,
+      ...summary
+    }) => summary
   );
 }
 
 export function getArtifactTemplateById(id: string): ArtifactTemplateDefinition | null {
   return AURONFORGE_TEMPLATES.find((t) => t.id === id) ?? null;
+}
+
+export function buildArtifactTemplateKit(
+  id: string,
+  vars?: { clientName?: string; topic?: string }
+): ArtifactTemplateKit | null {
+  const tpl = getArtifactTemplateById(id);
+  if (!tpl) return null;
+
+  const {
+    entryFile,
+    renderContent,
+    renderContextMarkdown,
+    renderPrompt,
+    ...summary
+  } = tpl;
+
+  const ext = tpl.type === "html" ? "html" : "md";
+  const dateLabel = new Date().toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
+  return {
+    template: summary,
+    entryFile,
+    exampleFilename: `${tpl.id}-exemplo.${ext}`,
+    contextFilename: `${tpl.id}-contexto-ia.md`,
+    promptFilename: `${tpl.id}-prompt.md`,
+    exampleContent: renderContent({
+      title: vars?.topic?.trim() || tpl.name,
+      clientName: vars?.clientName?.trim() || "Acme Corp (Exemplo)",
+      authorName: "Equipe AuronForge",
+      dateLabel,
+    }),
+    contextMarkdown: renderContextMarkdown(),
+    promptText: renderPrompt(vars),
+  };
+}
+
+export function listArtifactTemplateKits(): ArtifactTemplateKit[] {
+  return AURONFORGE_TEMPLATES.map((t) => buildArtifactTemplateKit(t.id)!);
 }

@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   AURONFORGE_AUTHORING_GUIDELINES,
   AURONFORGE_GUIDELINES_URI,
+  buildArtifactTemplateKit,
   listArtifactTemplates,
   type SessionUser,
 } from "@minerva/shared";
@@ -279,12 +280,36 @@ export function createMinervaMcpServer(actor: SessionUser, baseUrl?: string): Mc
 
   server.tool(
     "minerva_list_templates",
-    "List official AuronForge artifact templates (Commercial Proposal, Executive Dashboard, Executive Analysis, Technical RFC) ready for 1-step instantiation.",
+    "List official AuronForge artifact templates (Commercial Proposal, Executive Dashboard, Executive Analysis, Technical RFC) with their AI Context (.md), example file, and generation prompt.",
     {},
     async () => {
       const items = listArtifactTemplates();
       return {
         content: [{ type: "text", text: JSON.stringify({ items, total: items.length }, null, 2) }],
+      };
+    }
+  );
+
+  server.tool(
+    "minerva_get_template_kit",
+    "Retrieve the complete AI Authoring Kit for an official AuronForge template: the example artifact file, the AI Context instructions (.md), and the user data-generation prompt.",
+    {
+      templateId: z
+        .enum(["proposta-comercial", "dashboard-executivo", "analise-executiva", "rfc-tecnica"])
+        .describe("Template ID from minerva_list_templates"),
+      clientName: z.string().max(120).optional(),
+      topic: z.string().max(160).optional(),
+    },
+    async ({ templateId, clientName, topic }) => {
+      const kit = buildArtifactTemplateKit(templateId, { clientName, topic });
+      if (!kit) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: `Template "${templateId}" não encontrado.` }],
+        };
+      }
+      return {
+        content: [{ type: "text", text: JSON.stringify(kit, null, 2) }],
       };
     }
   );

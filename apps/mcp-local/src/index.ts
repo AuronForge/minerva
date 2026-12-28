@@ -376,10 +376,24 @@ server.tool(
 
 server.tool(
   "minerva_list_templates",
-  "List official AuronForge artifact templates ready for instantiation in Minerva.",
+  "List official AuronForge artifact templates with their AI Context (.md), example file, and generation prompt.",
   {},
   async () => {
     const res = await getClient().listTemplates();
+    return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
+  }
+);
+
+server.tool(
+  "minerva_get_template_kit",
+  "Fetch the complete AI Authoring Kit (example file, AI Context .md, and generation prompt) for an official AuronForge template.",
+  {
+    templateId: z.enum(["proposta-comercial", "dashboard-executivo", "analise-executiva", "rfc-tecnica"]),
+    clientName: z.string().max(120).optional(),
+    topic: z.string().max(160).optional(),
+  },
+  async ({ templateId, clientName, topic }) => {
+    const res = await getClient().getTemplateKit(templateId, { clientName, topic });
     return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
   }
 );
