@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
+import { resolveSessionUserFromRequest, resolveUserFromApiKey } from "@/lib/api-keys";
 import {
   createSessionToken,
-  getAdminVirtualUser,
   getSessionCookieOptions,
-  getSessionUserFromRequest,
-  isValidApiKey,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
 
 export async function GET(req: Request) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   return NextResponse.json({
     authenticated: Boolean(user),
     user,
@@ -19,13 +17,13 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { apiKey?: string };
-    if (!isValidApiKey(body?.apiKey)) {
-      return NextResponse.json({ error: "API Key inválida." }, { status: 401 });
+    const user = await resolveUserFromApiKey(body?.apiKey);
+    if (!user) {
+      return NextResponse.json({ error: "API Key inválida ou revogada." }, { status: 401 });
     }
 
-    const adminUser = getAdminVirtualUser();
-    const token = createSessionToken(adminUser);
-    const res = NextResponse.json({ authenticated: true, user: adminUser });
+    const token = createSessionToken(user);
+    const res = NextResponse.json({ authenticated: true, user });
     res.cookies.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
     return res;
   } catch {

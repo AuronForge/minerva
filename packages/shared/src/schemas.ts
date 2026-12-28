@@ -214,6 +214,17 @@ export const instantiateTemplateSchema = z.object({
   status: versionStatusSchema.optional().default("draft"),
 });
 
+export const createApiKeySchema = z.object({
+  name: z.string().trim().min(2, "Informe um nome para identificar a chave (mín. 2 caracteres)").max(80),
+  targetEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Informe um e-mail válido para o usuário da chave")
+    .optional()
+    .or(z.literal("")),
+});
+
 export type PublishArtifactInput = z.input<typeof publishArtifactSchema>;
 export type ParsedPublishArtifactInput = z.output<typeof publishArtifactSchema>;
 export type UpdateArtifactInput = z.infer<typeof updateArtifactSchema>;
@@ -225,3 +236,4 @@ export type CreateCommentInput = z.input<typeof createCommentSchema>;
 export type UpdateCommentInput = z.infer<typeof updateCommentSchema>;
 export type RecordAnalyticsEventInput = z.input<typeof recordAnalyticsEventSchema>;
 export type InstantiateTemplateInput = z.input<typeof instantiateTemplateSchema>;
+export type CreateApiKeyInput = z.input<typeof createApiKeySchema>;

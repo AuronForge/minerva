@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { getArtifactDetailForUser, publishArtifact } from "@/lib/artifacts";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 
 function resolveBaseUrl(req: Request): string {
@@ -17,7 +17,7 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   const res = await getArtifactDetailForUser(slug, user, resolveBaseUrl(req));
   if (!res) {
     return NextResponse.json({ error: "Artefato não encontrado ou sem permissão." }, { status: 404 });
@@ -29,7 +29,7 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
 
   try {

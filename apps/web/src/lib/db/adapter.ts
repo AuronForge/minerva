@@ -1,4 +1,5 @@
 import type {
+  ApiKeyRecord,
   ArtifactAccessMode,
   ArtifactAnalyticsEvent,
   ArtifactComment,
@@ -50,6 +51,10 @@ export interface UpdateProjectPatch {
   brandColor?: string | null;
   customDomain?: string | null;
   updatedAt: string;
+}
+
+export interface StoredApiKeyRecord extends ApiKeyRecord {
+  keyHash: string;
 }
 
 export interface DatabaseAdapter {
@@ -121,4 +126,12 @@ export interface DatabaseAdapter {
   // Analytics (US-26)
   recordAnalyticsEvent(event: ArtifactAnalyticsEvent): Promise<void>;
   listAnalyticsEvents(artifactId: string, sinceIso?: string): Promise<ArtifactAnalyticsEvent[]>;
+
+  // Personal / Scoped API Keys (RM-08)
+  createApiKey(record: StoredApiKeyRecord): Promise<ApiKeyRecord>;
+  getApiKeyByHash(keyHash: string): Promise<StoredApiKeyRecord | null>;
+  getApiKeyById(id: string): Promise<ApiKeyRecord | null>;
+  listApiKeys(userEmail?: string): Promise<ApiKeyRecord[]>;
+  touchApiKeyLastUsed(id: string, usedAt: string): Promise<void>;
+  revokeApiKey(id: string, revokedAt: string): Promise<boolean>;
 }

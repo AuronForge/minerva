@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import type { HubIdentityResponse } from "@minerva/shared";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 
 export async function GET(req: Request) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   const cfg = getConfig();
   const payload: HubIdentityResponse = {
     authenticated: Boolean(user),

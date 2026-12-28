@@ -6,7 +6,7 @@ import {
   getArtifactRecord,
   updateArtifactMetadata,
 } from "@/lib/artifacts";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 
 function resolveBaseUrl(req: Request): string {
@@ -22,7 +22,7 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   const res = await getArtifactDetailForUser(slug, user, resolveBaseUrl(req));
   if (!res) {
     const exists = await getArtifactRecord(slug);
@@ -41,7 +41,7 @@ export async function PATCH(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
 
   try {
@@ -63,7 +63,7 @@ export async function DELETE(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
 
   try {

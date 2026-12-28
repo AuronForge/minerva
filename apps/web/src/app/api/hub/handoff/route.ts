@@ -1,10 +1,10 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import {
   createHubHandoffToken,
   createSessionToken,
   getSessionCookieOptions,
-  getSessionUserFromRequest,
   SESSION_COOKIE_NAME,
   verifyHubHandoffToken,
 } from "@/lib/auth";
@@ -17,7 +17,7 @@ import { getDb } from "@/lib/db";
  * can seamlessly jump into another module of the AuronForge Hub (US-25).
  */
 export async function POST(req: Request) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) {
     return NextResponse.json({ error: "Autenticação necessária para gerar token SSO do Hub." }, { status: 401 });
   }

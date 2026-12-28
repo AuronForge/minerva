@@ -362,3 +362,20 @@ export interface HubIdentityResponse {
   user: SessionUser | null;
   cookieDomain: string | null;
 }
+
+// --- v2.1: Personal / Scoped API Keys for MCP & APIs (RM-08) ---
+export interface ApiKeyRecord {
+  id: string;
+  userEmail: string;
+  name: string;
+  keyPrefix: string;
+  createdByEmail: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateApiKeyResult {
+  apiKey: ApiKeyRecord;
+  secretKey: string;
+}

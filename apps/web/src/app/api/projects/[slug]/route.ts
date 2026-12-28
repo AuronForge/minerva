@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 import { deleteProjectBySlug, getProjectDetailForUser, updateProjectBySlug } from "@/lib/projects";
 
@@ -17,7 +17,7 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   const res = await getProjectDetailForUser(slug, user, resolveBaseUrl(req));
   if (!res) {
     return NextResponse.json({ error: "Projeto não encontrado." }, { status: 404 });
@@ -29,7 +29,7 @@ export async function PATCH(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   try {
     const { slug } = await context.params;
@@ -52,7 +52,7 @@ export async function DELETE(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   try {
     const { slug } = await context.params;

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import { getConfig } from "@/lib/config";
 import { createProject, listProjectsForUser } from "@/lib/projects";
 
@@ -13,13 +13,13 @@ function resolveBaseUrl(req: Request): string {
 }
 
 export async function GET(req: Request) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   const items = await listProjectsForUser(user, resolveBaseUrl(req));
   return NextResponse.json({ items, total: items.length });
 }
 
 export async function POST(req: Request) {
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   if (!user) {
     return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   }

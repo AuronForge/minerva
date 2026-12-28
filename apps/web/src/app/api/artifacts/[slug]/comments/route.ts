@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import type { CommentStatus } from "@minerva/shared";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 import {
   createCommentForArtifact,
   listCommentsForUser,
@@ -13,7 +13,7 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   const url = new URL(req.url);
   const version = url.searchParams.get("version") || undefined;
   const status = (url.searchParams.get("status") as CommentStatus | null) || undefined;
@@ -49,7 +49,7 @@ export async function POST(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   try {
     const body = await req.json();
     const comment = await createCommentForArtifact(slug, body, user);

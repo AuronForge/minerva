@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import type { RecordAnalyticsEventInput } from "@minerva/shared";
 import { getArtifactAnalyticsSummary, trackArtifactAnalyticsEvent } from "@/lib/analytics";
-import { getSessionUserFromRequest } from "@/lib/auth";
+import { resolveSessionUserFromRequest } from "@/lib/api-keys";
 
 export async function GET(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
   const url = new URL(req.url);
   const days = Number(url.searchParams.get("days") || "30");
 
@@ -27,7 +27,7 @@ export async function POST(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const user = getSessionUserFromRequest(req);
+  const user = await resolveSessionUserFromRequest(req);
 
   try {
     const body = (await req.json()) as RecordAnalyticsEventInput;
