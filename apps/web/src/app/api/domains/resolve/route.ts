@@ -24,7 +24,7 @@ export async function GET(req: Request) {
       kind: cleanPath ? "artifact" : "project",
       source: "custom_domain",
       projectSlug: projectByDomain.slug,
-      rewritePath: cleanPath ? `/a/${cleanPath}` : `/p/${projectByDomain.slug}`,
+      rewritePath: cleanPath ? `/artifacts/${cleanPath}` : `/projects/${projectByDomain.slug}`,
     });
   }
 

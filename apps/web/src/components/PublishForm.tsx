@@ -549,7 +549,7 @@ export function PublishForm({
 
   async function copyResultUrl() {
     if (!result) return;
-    const shareUrl = `${window.location.origin}/a/${result.artifact.slug}?v=${result.version.version}`;
+    const shareUrl = `${window.location.origin}/artifacts/${result.artifact.slug}?v=${result.version.version}`;
     await navigator.clipboard.writeText(shareUrl).catch(() => {});
     setCopiedUrl(true);
     setTimeout(() => setCopiedUrl(false), 1800);
@@ -661,7 +661,7 @@ export function PublishForm({
                 {result.version.fileCount} {result.version.fileCount === 1 ? "arquivo" : "arquivos"} ·{" "}
                 {result.version.sections.length} seções detectadas ·{" "}
                 {typeof window !== "undefined"
-                  ? `${window.location.origin}/a/${result.artifact.slug}?v=${result.version.version}`
+                  ? `${window.location.origin}/artifacts/${result.artifact.slug}?v=${result.version.version}`
                   : result.versionUrl}
               </p>
             </div>
@@ -675,7 +675,7 @@ export function PublishForm({
                 {copiedUrl ? "Copiado!" : "Copiar link"}
               </button>
               <Link
-                href={`/a/${result.artifact.slug}?v=${encodeURIComponent(result.version.version)}`}
+                href={`/artifacts/${result.artifact.slug}?v=${encodeURIComponent(result.version.version)}`}
                 className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
                 {result.version.status === "draft" ? "Revisar & Aprovar" : "Abrir artefato"}

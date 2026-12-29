@@ -78,7 +78,7 @@ export function toPublicSummary(
     viewCount: record.viewCount,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    url: `${baseUrl}/a/${record.slug}`,
+    url: `${baseUrl}/artifacts/${record.slug}`,
     subdomainUrl: buildArtifactSubdomainUrl(
       record.slug,
       options.projectSlug,
@@ -493,8 +493,8 @@ export async function publishArtifact(
   return {
     artifact: summary,
     version,
-    url: `${baseUrl}/a/${artifact.slug}`,
-    versionUrl: `${baseUrl}/a/${artifact.slug}?v=${versionStr}`,
+    url: `${baseUrl}/artifacts/${artifact.slug}`,
+    versionUrl: `${baseUrl}/artifacts/${artifact.slug}?v=${versionStr}`,
     dashboardUrl: `${baseUrl}/`,
     isNewVersion,
   };
@@ -540,7 +540,7 @@ export async function approveAndPublishVersion(
       ...projPerms.map((p) => p.emailOrDomain),
     ],
     artifactTitle: updated.title,
-    artifactUrl: `${baseUrl}/a/${updated.slug}?v=${versionStr}`,
+    artifactUrl: `${baseUrl}/artifacts/${updated.slug}?v=${versionStr}`,
     version: versionStr,
     changelog: publishedVer.changelog,
     publishedBy: actor.email,
@@ -772,7 +772,7 @@ export async function grantArtifactPermission(
     toEmail: entry.emailOrDomain,
     targetTitle: existing.title,
     targetKind: "artefato",
-    targetUrl: `${getConfig().baseUrl}/a/${existing.slug}`,
+    targetUrl: `${getConfig().baseUrl}/artifacts/${existing.slug}`,
     role: entry.role,
     invitedBy: actor.email,
   });

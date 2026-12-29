@@ -4,6 +4,7 @@ const RESERVED_ROOT_PATHS = new Set([
   "_next",
   "a",
   "p",
+  "artifacts",
   "projects",
   "publish",
   "templates",
@@ -25,9 +26,9 @@ export interface SubdomainResolution {
 
 /**
  * Resolves subdomain requests against MINERVA_BASE_DOMAIN:
- * - <artifact-slug>.a.<baseDomain>/         -> /a/<artifact-slug>
- * - <project-slug>.<baseDomain>/            -> /p/<project-slug>
- * - <project-slug>.<baseDomain>/<art-slug>  -> /a/<art-slug>
+ * - <artifact-slug>.a.<baseDomain>/         -> /artifacts/<artifact-slug>
+ * - <project-slug>.<baseDomain>/            -> /projects/<project-slug>
+ * - <project-slug>.<baseDomain>/<art-slug>  -> /artifacts/<art-slug>
  */
 export function resolveSubdomainPath(
   rawHost: string | null,
@@ -53,7 +54,7 @@ export function resolveSubdomainPath(
   if (labels.length === 2 && labels[1] === "a") {
     const artifactSlug = labels[0];
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(artifactSlug) && (pathname === "/" || pathname === "")) {
-      return { kind: "artifact", slug: artifactSlug, rewritePath: `/a/${artifactSlug}` };
+      return { kind: "artifact", slug: artifactSlug, rewritePath: `/artifacts/${artifactSlug}` };
     }
     return { kind: "none" };
   }
@@ -65,11 +66,11 @@ export function resolveSubdomainPath(
       return { kind: "none" };
     }
     if (pathname === "/" || pathname === "") {
-      return { kind: "project", slug: projectSlug, rewritePath: `/p/${projectSlug}` };
+      return { kind: "project", slug: projectSlug, rewritePath: `/projects/${projectSlug}` };
     }
     const cleanPath = pathname.replace(/^\/+|\/+$/g, "");
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanPath)) {
-      return { kind: "artifact", slug: cleanPath, rewritePath: `/a/${cleanPath}` };
+      return { kind: "artifact", slug: cleanPath, rewritePath: `/artifacts/${cleanPath}` };
     }
   }
 

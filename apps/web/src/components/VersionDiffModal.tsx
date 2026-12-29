@@ -77,7 +77,7 @@ export function VersionDiffModal({
               <h2 className="text-base font-bold tracking-[-0.02em] text-[var(--fg)]">
                 Comparador de Versões (SemVer Diff)
               </h2>
-              <p className="font-mono text-[11px] text-[var(--fg-muted)]">/a/{slug}</p>
+              <p className="font-mono text-[11px] text-[var(--fg-muted)]">/artifacts/{slug}</p>
             </div>
           </div>
 

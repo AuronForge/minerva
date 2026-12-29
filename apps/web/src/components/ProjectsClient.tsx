@@ -125,7 +125,7 @@ export function ProjectsClient({
   }
 
   async function copyUrl(slug: string) {
-    const url = `${window.location.origin}/p/${slug}`;
+    const url = `${window.location.origin}/projects/${slug}`;
     await navigator.clipboard.writeText(url).catch(() => {});
     setCopiedSlug(slug);
     setTimeout(() => setCopiedSlug(null), 1800);
@@ -301,12 +301,12 @@ export function ProjectsClient({
                       {p.artifactCount} {p.artifactCount === 1 ? "artefato" : "artefatos"}
                     </span>
                   </div>
-                  <Link href={`/p/${p.slug}`} className="mt-3 block">
+                  <Link href={`/projects/${p.slug}`} className="mt-3 block">
                     <h3 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)] hover:text-[var(--accent)]">
                       {p.name}
                     </h3>
                   </Link>
-                  <p className="mt-1 font-mono text-[11px] text-[var(--fg-subtle)]">/p/{p.slug}</p>
+                  <p className="mt-1 font-mono text-[11px] text-[var(--fg-subtle)]">/projects/{p.slug}</p>
                   {p.subdomainUrl && (
                     <p className="mt-0.5 font-mono text-[11px] text-[var(--accent)] truncate" title={p.subdomainUrl}>
                       {p.subdomainUrl}
@@ -319,7 +319,7 @@ export function ProjectsClient({
 
                 <div className="mt-5 flex items-center gap-1.5 border-t border-[var(--border)] pt-3.5">
                   <Link
-                    href={`/p/${p.slug}`}
+                    href={`/projects/${p.slug}`}
                     className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors"
                   >
                     Abrir Portal

@@ -8,7 +8,7 @@
 
 Quando você gera um dashboard HTML, uma proposta comercial ou uma análise técnica com IA, enviar arquivos soltos no WhatsApp ou subir no GitHub gera fricção. Com o Minerva, você:
 
-- **Sobe arquivos, pastas ou `.zip`** (ou publica direto da sua IA via **MCP**) e gera um link limpo (`/a/seu-artefato`).
+- **Sobe arquivos, pastas ou `.zip`** (ou publica direto da sua IA via **MCP**) e gera um link limpo (`/artifacts/seu-artefato`).
 - **Revisa em `Rascunho` antes do cliente ver** — com **Quality Gate** automático (detecta segredos vazados, viewport mobile, assets quebrados), **SemVer** (`1.0.0 → 1.0.1`) e **Diff Visual** entre versões.
 - **Controla quem acessa** (`Público`, `Não-listado` ou `Restrito` por e-mail / `@domínio` com login **OTP de 6 dígitos sem senha** ou Google/Microsoft).
 - **Conduz reuniões mais rápidas** com **Links diretos para seções (`#secao`)**, **Modo Apresentação (`F`)**, **Comentários por seção**, **Exportação PDF** e **Analytics pré-reunião** (quem já leu e quais seções tiveram mais atenção).
@@ -134,8 +134,8 @@ Verifique se subiu corretamente abrindo `http://localhost:3000/api/health`.
 | `/templates` | **Galeria de Templates:** criar Proposta Comercial, Dashboard Executivo, Análise ou RFC Técnica em 1 clique. |
 | `/projects` | **Projetos / Coleções:** agrupar entregas por cliente com Co-branding e herança de permissões por e-mail/domínio. |
 | `/mcp` | **MCP & Chaves de Acesso:** gerar chaves individuais (`mnv_...`) para seus CLIs ou colegas e copiar snippets prontos. |
-| `/a/<slug>` | **Viewer do Artefato:** leitura, `#secoes`, Modo Apresentação (`F`), Comentários, PDF, Diff, Quality Gate e Analytics. |
-| `/p/<slug>` | **Portal do Projeto:** link único com todas as entregas de um cliente/iniciativa. |
+| `/artifacts/<slug>` | **Viewer do Artefato:** leitura, `#secoes`, Modo Apresentação (`F`), Comentários, PDF, Diff, Quality Gate e Analytics. |
+| `/projects/<slug>` | **Portal do Projeto:** link único com todas as entregas de um cliente/iniciativa. |
 
 ---
 

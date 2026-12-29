@@ -229,7 +229,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
 
   async function copyLink(item: PublicArtifactSummary) {
     const fullUrl =
-      typeof window !== "undefined" ? `${window.location.origin}/a/${item.slug}` : item.url;
+      typeof window !== "undefined" ? `${window.location.origin}/artifacts/${item.slug}` : item.url;
     await navigator.clipboard.writeText(fullUrl).catch(() => {});
     setCopiedSlug(item.slug);
     setTimeout(() => setCopiedSlug(null), 1800);
@@ -537,7 +537,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
 
                   {item.projectSlug && (
                     <Link
-                      href={`/p/${item.projectSlug}`}
+                      href={`/projects/${item.projectSlug}`}
                       className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
                     >
                       <FolderKanban className="h-3 w-3" />
@@ -545,14 +545,14 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                     </Link>
                   )}
 
-                  <Link href={`/a/${item.slug}`} className="mt-2 block">
+                  <Link href={`/artifacts/${item.slug}`} className="mt-2 block">
                     <h3 className="text-xl font-bold leading-snug tracking-[-0.03em] text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors line-clamp-2">
                       {item.title}
                     </h3>
                   </Link>
 
                   <p className="mt-1 font-mono text-[11px] text-[var(--fg-subtle)] truncate">
-                    /a/{item.slug}
+                    /artifacts/{item.slug}
                   </p>
 
                   {item.description && (
@@ -588,7 +588,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
 
                   <div className="flex items-center gap-1.5">
                     <Link
-                      href={`/a/${item.slug}`}
+                      href={`/artifacts/${item.slug}`}
                       className="flex-1 inline-flex items-center justify-center rounded-lg bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors"
                     >
                       Abrir
@@ -649,7 +649,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
               <div>
                 <h2 className="text-xl font-bold tracking-[-0.03em] text-[var(--fg)]">{editingDetail.title}</h2>
-                <p className="font-mono text-xs text-[var(--fg-muted)]">/a/{editingDetail.slug}</p>
+                <p className="font-mono text-xs text-[var(--fg-muted)]">/artifacts/{editingDetail.slug}</p>
               </div>
               <button
                 type="button"
@@ -965,7 +965,7 @@ export function DashboardClient({ initialItems, projects, user }: DashboardClien
                             </button>
                           )}
                           <Link
-                            href={`/a/${editingDetail.slug}?v=${encodeURIComponent(ver.version)}`}
+                            href={`/artifacts/${editingDetail.slug}?v=${encodeURIComponent(ver.version)}`}
                             target="_blank"
                             className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg)] hover:border-[var(--accent)]"
                           >

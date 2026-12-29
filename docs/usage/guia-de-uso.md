@@ -85,9 +85,9 @@ Sempre que uma versão nasce como **Rascunho** (via MCP, Template ou Editor), um
 ## 4. Compartilhando com Clientes no WhatsApp (com ou sem Restrição)
 
 ### Cenário 1 — Link aberto rápido (`Não-listado` ou `Público`)
-1. Abra o artefato publicado e clique no botão azul **Link** no topo para copiar a URL (`/a/seu-artefato`).
+1. Abra o artefato publicado e clique no botão azul **Link** no topo para copiar a URL (`/artifacts/seu-artefato`).
 2. Para apontar direto para uma parte específica (ex.: *"Olha a seção de Investimento"*):
-   - Clique em **Seções** no topo → clique em **`#link`** ao lado da seção desejada → cole no WhatsApp (`/a/seu-artefato#investimento`).
+   - Clique em **Seções** no topo → clique em **`#link`** ao lado da seção desejada → cole no WhatsApp (`/artifacts/seu-artefato#investimento`).
 3. Ao colar o link no WhatsApp, o Minerva gera automaticamente o card Open Graph em **PNG** (`/api/og`).
 
 ### Cenário 2 — Proposta confidencial (`Restrito` por e-mail ou `@domínio`)
@@ -111,8 +111,8 @@ Use **Projetos** quando um cliente tiver várias entregas (ex.: Proposta + Dashb
 3. Clique no ícone de **Escudo** no card do projeto e cadastre os e-mails/domínios autorizados (`@cliente.com`).
 4. Ao publicar artefatos selecionando esse Projeto:
    - Todos **herdam automaticamente** as permissões do projeto;
-   - Todos exibem a **faixa de cor e o logo do cliente** no topo, no portal `/p/<slug>` e no cabeçalho de impressão PDF;
-   - Você pode compartilhar um único link do portal (`/p/<slug>`) reunindo todas as entregas.
+   - Todos exibem a **faixa de cor e o logo do cliente** no topo, no portal `/projects/<slug>` e no cabeçalho de impressão PDF;
+   - Você pode compartilhar um único link do portal (`/projects/<slug>`) reunindo todas as entregas.
 
 ---
 

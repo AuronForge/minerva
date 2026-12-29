@@ -66,7 +66,7 @@ export async function createProject(
   return {
     ...record,
     artifactCount: 0,
-    url: `${baseUrl}/p/${record.slug}`,
+    url: `${baseUrl}/projects/${record.slug}`,
     subdomainUrl: buildProjectSubdomainUrl(record.slug, record.customDomain, baseUrl, cfg.baseDomain),
   };
 }
@@ -94,7 +94,7 @@ export async function listProjectsForUser(
         artifactCount: role
           ? projectArtifacts.length
           : projectArtifacts.filter((a) => a.accessMode === "public" && a.publishedVersion !== null).length,
-        url: `${baseUrl}/p/${project.slug}`,
+        url: `${baseUrl}/projects/${project.slug}`,
         subdomainUrl: buildProjectSubdomainUrl(
           project.slug,
           project.customDomain,
@@ -160,7 +160,7 @@ export async function getProjectDetailForUser(
     detail: {
       ...project,
       artifactCount: visibleArtifacts.length,
-      url: `${baseUrl}/p/${project.slug}`,
+      url: `${baseUrl}/projects/${project.slug}`,
       subdomainUrl: buildProjectSubdomainUrl(
         project.slug,
         project.customDomain,
@@ -203,7 +203,7 @@ export async function updateProjectBySlug(
   return {
     ...updated,
     artifactCount: artifacts.length,
-    url: `${baseUrl}/p/${updated.slug}`,
+    url: `${baseUrl}/projects/${updated.slug}`,
     subdomainUrl: buildProjectSubdomainUrl(
       updated.slug,
       updated.customDomain,
@@ -249,7 +249,7 @@ export async function grantProjectPermission(
     toEmail: entry.emailOrDomain,
     targetTitle: project.name,
     targetKind: "projeto",
-    targetUrl: `${getConfig().baseUrl}/p/${project.slug}`,
+    targetUrl: `${getConfig().baseUrl}/projects/${project.slug}`,
     role: entry.role,
     invitedBy: actor.email,
   });
