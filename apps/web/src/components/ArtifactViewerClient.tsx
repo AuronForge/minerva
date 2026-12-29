@@ -341,7 +341,7 @@ export function ArtifactViewerClient({
       {/* Curation Draft Banner */}
       {!presentationMode && activeVersion.status === "draft" && (
         <div className="no-print border-b border-[var(--draft)]/35 bg-[var(--draft-soft)] px-4 py-2.5">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-[var(--fg)]">
               <span className="rounded-md bg-[var(--draft)] px-2 py-0.5 font-mono font-semibold text-[#101419]">
                 RASCUNHO · v{activeVersion.version}
@@ -436,8 +436,8 @@ export function ArtifactViewerClient({
       {/* Slim Viewer Header (hidden in Presentation Mode) */}
       {!presentationMode && (
         <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="mx-auto flex h-14 w-full max-w-[1680px] items-center justify-between gap-3 px-3 sm:px-5">
+            <div className="flex flex-1 items-center gap-2 min-w-0 overflow-hidden">
               <Link
                 href="/"
                 title="Voltar para Minerva by AuronForge"
@@ -450,35 +450,39 @@ export function ArtifactViewerClient({
               </Link>
 
               {(artifact.projectClientLogoUrl || artifact.projectClientName) && (
-                <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--fg)] shrink-0">
+                <div
+                  title={artifact.projectClientName || "Cliente"}
+                  className="hidden 2xl:inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--fg)] shrink-0 max-w-[130px]"
+                >
                   {artifact.projectClientLogoUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={artifact.projectClientLogoUrl}
                       alt={artifact.projectClientName || "Cliente"}
-                      className="h-4 w-4 rounded-xs object-contain"
+                      className="h-4 w-4 rounded-xs object-contain shrink-0"
                     />
                   )}
-                  <span>{artifact.projectClientName}</span>
+                  <span className="truncate">{artifact.projectClientName}</span>
                 </div>
               )}
 
               {artifact.projectSlug && (
                 <>
-                  <span className="hidden md:inline text-[var(--border-strong)]">/</span>
+                  <span className="hidden xl:inline text-[var(--border-strong)] shrink-0">/</span>
                   <Link
                     href={`/p/${artifact.projectSlug}`}
-                    className="hidden md:inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--accent)] shrink-0"
+                    title={artifact.projectName || artifact.projectSlug}
+                    className="hidden xl:inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--accent)] min-w-0 max-w-[170px]"
                   >
-                    <FolderKanban className="h-3.5 w-3.5" />
-                    {artifact.projectName}
+                    <FolderKanban className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{artifact.projectName}</span>
                   </Link>
                 </>
               )}
 
-              <span className="text-[var(--border-strong)]">/</span>
+              <span className="text-[var(--border-strong)] shrink-0">/</span>
 
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex flex-1 items-center gap-2 min-w-0 overflow-hidden">
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--bg-subtle)] text-[var(--accent)]">
                   {artifact.type === "html" ? (
                     <Code2 className="h-3.5 w-3.5" />
@@ -490,10 +494,13 @@ export function ArtifactViewerClient({
                     <FileText className="h-3.5 w-3.5" />
                   )}
                 </span>
-                <h1 className="truncate text-xs sm:text-sm font-semibold text-[var(--fg)]">
+                <h1
+                  title={artifact.title}
+                  className="min-w-0 truncate text-xs sm:text-sm font-semibold text-[var(--fg)]"
+                >
                   {artifact.title}
                 </h1>
-                <div className="hidden lg:block">{accessBadge}</div>
+                <div className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap">{accessBadge}</div>
               </div>
             </div>
 
@@ -504,14 +511,15 @@ export function ArtifactViewerClient({
                   type="button"
                   onClick={() => setSectionsOpen((v) => !v)}
                   title="Navegar e copiar links diretos das seções"
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                     sectionsOpen
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                       : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
                   }`}
                 >
-                  <ListTree className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span className="hidden sm:inline">Seções ({sections.length})</span>
+                  <ListTree className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                  <span className="hidden lg:inline">Seções</span>
+                  <span className="font-mono text-[11px] text-[var(--fg-muted)]">({sections.length})</span>
                 </button>
               )}
 
@@ -521,10 +529,10 @@ export function ArtifactViewerClient({
                   type="button"
                   onClick={() => setDiffOpen(true)}
                   title="Comparar diferenças entre versões SemVer"
-                  className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--mcp)] cursor-pointer"
+                  className="hidden sm:inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--mcp)] cursor-pointer"
                 >
-                  <GitCompareArrows className="h-3.5 w-3.5 text-[var(--mcp)]" />
-                  <span className="hidden lg:inline">Diff</span>
+                  <GitCompareArrows className="h-3.5 w-3.5 text-[var(--mcp)] shrink-0" />
+                  <span className="hidden 2xl:inline">Diff</span>
                 </button>
               )}
 
@@ -534,14 +542,14 @@ export function ArtifactViewerClient({
                   type="button"
                   onClick={() => setAnalyticsOpen(true)}
                   title="Analytics de leitura e engajamento por seção"
-                  className={`hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`hidden sm:inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                     analyticsOpen
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                       : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
                   }`}
                 >
-                  <BarChart3 className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span className="hidden xl:inline">Analytics</span>
+                  <BarChart3 className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                  <span className="hidden 2xl:inline">Analytics</span>
                 </button>
               )}
 
@@ -553,14 +561,14 @@ export function ArtifactViewerClient({
                   setCommentsOpen(true);
                 }}
                 title="Comentários e anotações para reunião"
-                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   commentsOpen
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
                 }`}
               >
-                <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span className="hidden md:inline">Comentários</span>
+                <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                <span className="hidden xl:inline">Comentários</span>
                 {openCommentsCount > 0 && (
                   <span className="rounded-full bg-[var(--draft-soft)] px-1.5 py-0.2 font-mono text-[10px] font-bold text-[var(--draft)]">
                     {openCommentsCount}
@@ -573,10 +581,10 @@ export function ArtifactViewerClient({
                 type="button"
                 onClick={handleExportPdf}
                 title="Exportar para PDF / Imprimir limpo"
-                className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+                className="hidden sm:inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
               >
-                <Printer className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                <span className="hidden xl:inline">PDF</span>
+                <Printer className="h-3.5 w-3.5 text-[var(--fg-muted)] shrink-0" />
+                <span className="hidden 2xl:inline">PDF</span>
               </button>
 
               {/* Presentation Mode Button (Priority #2) */}
@@ -591,10 +599,10 @@ export function ArtifactViewerClient({
                   }
                 }}
                 title="Modo Apresentação (atalho: F)"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors cursor-pointer"
               >
-                <MonitorPlay className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span className="hidden md:inline">
+                <MonitorPlay className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                <span className="hidden xl:inline">
                   {markdownSlides.length >= 2 ? `Slides (${markdownSlides.length})` : "Apresentar"}
                 </span>
               </button>
@@ -605,7 +613,7 @@ export function ArtifactViewerClient({
                   aria-label="Selecionar versão SemVer"
                   value={activeVersion.version}
                   onChange={(e) => router.push(`/a/${artifact.slug}?v=${encodeURIComponent(e.target.value)}`)}
-                  className="h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-mono text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none cursor-pointer"
+                  className="h-8 shrink-0 max-w-[145px] rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-mono text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none cursor-pointer"
                 >
                   {versions.map((v) => (
                     <option key={v.id} value={v.version}>
@@ -625,10 +633,10 @@ export function ArtifactViewerClient({
                 <Link
                   href={`/publish?slug=${encodeURIComponent(artifact.slug)}`}
                   title="Gerar nova versão SemVer"
-                  className="hidden sm:inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
+                  className="hidden sm:inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
                 >
-                  <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span className="hidden lg:inline">Nova versão</span>
+                  <Plus className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                  <span className="hidden 2xl:inline">Nova versão</span>
                 </Link>
               )}
 
