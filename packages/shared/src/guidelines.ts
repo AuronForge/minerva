@@ -9,7 +9,7 @@ export const AURONFORGE_AUTHORING_GUIDELINES = `# Minerva by AuronForge · Autho
 Use estas convenções ao gerar artefatos (dashboards interativos, análises, propostas comerciais ou documentações) para publicação no **Minerva by AuronForge**:
 
 ## 1. Seções Ancoráveis (Obrigatório para Links Diretos e Modo Apresentação)
-O Minerva extrai automaticamente as seções do artefato para permitir **Links Diretos para WhatsApp (\`/artifacts/slug#secao\`)** e navegação no **Modo Apresentação (\`←\` / \`→\`)**.
+O Minerva extrai automaticamente as seções do artefato para permitir **Links Diretos para WhatsApp (\`/artifacts/<uuid>#secao\`)** e navegação no **Modo Apresentação (\`←\` / \`→\`)**.
 
 - **Em HTML / Dashboards:** marque cada bloco principal com \`id\` único em kebab-case e o atributo \`data-minerva-section="Título da Seção"\`:
   \`\`\`html

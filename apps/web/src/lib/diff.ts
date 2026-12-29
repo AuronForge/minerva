@@ -1,4 +1,5 @@
 import type { VersionDiffFile, VersionDiffResult } from "@minerva/shared";
+import { getArtifactRecord } from "./artifacts";
 import { getDb } from "./db";
 import { readVersionFile } from "./storage";
 
@@ -96,7 +97,7 @@ export async function diffArtifactVersions(
   toVersionStr: string
 ): Promise<VersionDiffResult> {
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) throw new Error("Artefato não encontrado.");
 
   const fromVer = await db.getVersion(artifact.id, fromVersionStr);

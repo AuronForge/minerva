@@ -121,7 +121,7 @@ flowchart LR
 - **Compatibilidade com Deck de Slides:** separe cada bloco principal com uma linha contendo apenas \`---\` para que o **Modo Apresentação (tecla F)** do Minerva transforme automaticamente a proposta em slides navegáveis com \`←\` / \`→\`.
 
 ## 2. Estrutura de Seções Obrigatória (Headings Ancoráveis)
-O Minerva indexa automaticamente todos os títulos \`H1\`–\`H3\` para gerar **links diretos de seção** (\`/artifacts/slug#secao\`). Mantenha esta sequência:
+O Minerva indexa automaticamente todos os títulos \`H1\`–\`H3\` para gerar **links diretos de seção** (\`/artifacts/<uuid>#secao\`). Mantenha esta sequência:
 
 1. \`# <Título da Proposta>\` + blockquote inicial com **Cliente**, **Preparado por** e **Data**.
 2. \`## Sumário Executivo\` — síntese em 1 parágrafo + tabela de indicadores-chave (*Linha de Base* vs *Meta Esperada*).

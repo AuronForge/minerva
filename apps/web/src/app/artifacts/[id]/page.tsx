@@ -24,10 +24,10 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const record = await getArtifactRecord(slug);
+  const { id } = await params;
+  const record = await getArtifactRecord(id);
   if (!record) return { title: "Artefato não encontrado — Minerva" };
 
   const baseUrl = getConfig().baseUrl;
@@ -36,7 +36,7 @@ export async function generateMetadata({
   const safeDescription = isRestricted
     ? "Acesse com seu e-mail autorizado via código de 6 dígitos."
     : record.description || `Artefato ${record.type.toUpperCase()} publicado no Minerva (AuronForge).`;
-  const ogImage = `${baseUrl}/api/og?slug=${encodeURIComponent(slug)}`;
+  const ogImage = `${baseUrl}/api/og?id=${encodeURIComponent(record.id)}`;
 
   return {
     title: safeTitle,
@@ -49,7 +49,7 @@ export async function generateMetadata({
       title: safeTitle,
       description: safeDescription,
       type: "article",
-      url: `${baseUrl}/artifacts/${slug}`,
+      url: `${baseUrl}/artifacts/${record.id}`,
       siteName: "AuronForge · Minerva",
       images: [{ url: ogImage, width: 1200, height: 630, alt: safeTitle }],
     },
@@ -66,13 +66,13 @@ export default async function ArtifactPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ id: string }>;
   searchParams: Promise<{ v?: string }>;
 }) {
-  const { slug } = await params;
+  const { id } = await params;
   const { v } = await searchParams;
 
-  const record = await getArtifactRecord(slug);
+  const record = await getArtifactRecord(id);
   if (!record) {
     notFound();
   }
@@ -80,7 +80,7 @@ export default async function ArtifactPage({
   const cookieStore = await cookies();
   const user = verifySessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
 
-  const access = await getArtifactDetailForUser(slug, user);
+  const access = await getArtifactDetailForUser(record.id, user);
   if (!access) {
     return (
       <OtpGate
@@ -122,10 +122,10 @@ export default async function ArtifactPage({
     detail.versions.find((ver) => ver.version === defaultVer) ??
     detail.versions[0];
 
-  await recordArtifactView(slug);
+  await recordArtifactView(record.id);
 
-  const rawToken = createRawAccessToken(slug, activeVersion.version);
-  const rawEntryUrl = `/api/raw/${encodeURIComponent(slug)}/t/${encodeURIComponent(rawToken)}/${activeVersion.entryFile}`;
+  const rawToken = createRawAccessToken(record.id, activeVersion.version);
+  const rawEntryUrl = `/api/raw/${encodeURIComponent(record.id)}/t/${encodeURIComponent(rawToken)}/${activeVersion.entryFile}`;
   const canPub = canPublishVersion(record, activeVersion, user, role);
 
   if (detail.type === "html") {
@@ -143,7 +143,7 @@ export default async function ArtifactPage({
     );
   }
 
-  const file = await getArtifactFileBuffer(slug, activeVersion.version, activeVersion.entryFile);
+  const file = await getArtifactFileBuffer(record.id, activeVersion.version, activeVersion.entryFile);
   const textContent = file ? file.buffer.toString("utf-8") : "";
 
   return (

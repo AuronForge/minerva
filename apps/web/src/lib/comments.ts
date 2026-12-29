@@ -8,7 +8,7 @@ import {
   type SessionUser,
   type UpdateCommentInput,
 } from "@minerva/shared";
-import { resolveArtifactRole } from "./artifacts";
+import { getArtifactRecord, resolveArtifactRole } from "./artifacts";
 import { getDb } from "./db";
 
 export async function listCommentsForUser(
@@ -17,7 +17,7 @@ export async function listCommentsForUser(
   filter?: { version?: string; status?: CommentStatus; sectionId?: string }
 ): Promise<ArtifactComment[]> {
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) throw new Error("Artefato não encontrado.");
 
   const role = await resolveArtifactRole(artifact, user);
@@ -32,7 +32,7 @@ export async function createCommentForArtifact(
   user: SessionUser | null
 ): Promise<ArtifactComment> {
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) throw new Error("Artefato não encontrado.");
 
   const role = await resolveArtifactRole(artifact, user);
@@ -83,7 +83,7 @@ export async function updateCommentStatusForUser(
 ): Promise<ArtifactComment> {
   if (!user) throw new Error("Autenticação necessária para resolver/reabrir comentários.");
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) throw new Error("Artefato não encontrado.");
 
   const existing = await db.getCommentById(commentId);
@@ -117,7 +117,7 @@ export async function deleteCommentForUser(
 ): Promise<boolean> {
   if (!user) throw new Error("Autenticação necessária.");
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) throw new Error("Artefato não encontrado.");
 
   const existing = await db.getCommentById(commentId);
@@ -148,7 +148,7 @@ export async function readArtifactCommentsForMcp(
   comments: ArtifactComment[];
 }> {
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) throw new Error(`Artefato "${slug}" não encontrado.`);
 
   const role = await resolveArtifactRole(artifact, actor);

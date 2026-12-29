@@ -78,7 +78,7 @@ export function toPublicSummary(
     viewCount: record.viewCount,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    url: `${baseUrl}/artifacts/${record.slug}`,
+    url: `${baseUrl}/artifacts/${record.id}`,
     subdomainUrl: buildArtifactSubdomainUrl(
       record.slug,
       options.projectSlug,
@@ -381,7 +381,7 @@ export async function publishArtifact(
     }
   }
 
-  const existing = input.slug ? await db.getArtifactBySlug(input.slug) : null;
+  const existing = input.slug ? await getArtifactRecord(input.slug) : null;
   if (existing && !input.allowUpdate) {
     throw new Error(`Slug "${input.slug}" já existe.`);
   }
@@ -493,21 +493,21 @@ export async function publishArtifact(
   return {
     artifact: summary,
     version,
-    url: `${baseUrl}/artifacts/${artifact.slug}`,
-    versionUrl: `${baseUrl}/artifacts/${artifact.slug}?v=${versionStr}`,
+    url: `${baseUrl}/artifacts/${artifact.id}`,
+    versionUrl: `${baseUrl}/artifacts/${artifact.id}?v=${versionStr}`,
     dashboardUrl: `${baseUrl}/`,
     isNewVersion,
   };
 }
 
 export async function approveAndPublishVersion(
-  slug: string,
+  idOrSlug: string,
   versionStr: string,
   actor: SessionUser,
   baseUrlOverride?: string
 ): Promise<{ artifact: PublicArtifactSummary; version: ArtifactVersion }> {
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(idOrSlug);
   if (!artifact) throw new Error("Artefato não encontrado.");
 
   const version = await db.getVersion(artifact.id, versionStr);
@@ -522,7 +522,7 @@ export async function approveAndPublishVersion(
   const publishedVer = await db.markVersionPublished(artifact.id, versionStr, actor.email, now);
   if (!publishedVer) throw new Error("Falha ao publicar versão.");
 
-  const updated = await db.updateArtifact(slug, {
+  const updated = await db.updateArtifact(artifact.slug, {
     publishedVersion: versionStr,
     updatedAt: now,
   });
@@ -540,7 +540,7 @@ export async function approveAndPublishVersion(
       ...projPerms.map((p) => p.emailOrDomain),
     ],
     artifactTitle: updated.title,
-    artifactUrl: `${baseUrl}/artifacts/${updated.slug}?v=${versionStr}`,
+    artifactUrl: `${baseUrl}/artifacts/${updated.id}?v=${versionStr}`,
     version: versionStr,
     changelog: publishedVer.changelog,
     publishedBy: actor.email,
@@ -632,18 +632,20 @@ export async function listArtifactsForUser(
   return { items: sliced, total };
 }
 
-export async function getArtifactRecord(slug: string): Promise<ArtifactRecord | null> {
+export async function getArtifactRecord(idOrSlug: string): Promise<ArtifactRecord | null> {
   const db = await getDb();
-  return db.getArtifactBySlug(slug);
+  const byId = await db.getArtifactById(idOrSlug);
+  if (byId) return byId;
+  return db.getArtifactBySlug(idOrSlug);
 }
 
 export async function getArtifactDetailForUser(
-  slug: string,
+  idOrSlug: string,
   user: SessionUser | null,
   baseUrlOverride?: string
 ): Promise<{ detail: ArtifactDetail; role: AccessRole } | null> {
   const db = await getDb();
-  const record = await db.getArtifactBySlug(slug);
+  const record = await getArtifactRecord(idOrSlug);
   if (!record) return null;
 
   const role = await resolveArtifactRole(record, user);
@@ -681,13 +683,13 @@ export async function getArtifactDetailForUser(
 }
 
 export async function updateArtifactMetadata(
-  slug: string,
+  idOrSlug: string,
   rawPatch: UpdateArtifactInput,
   actor: SessionUser,
   baseUrlOverride?: string
 ): Promise<PublicArtifactSummary | null> {
   const db = await getDb();
-  const existing = await db.getArtifactBySlug(slug);
+  const existing = await getArtifactRecord(idOrSlug);
   if (!existing) return null;
 
   const role = await resolveArtifactRole(existing, actor);
@@ -713,7 +715,7 @@ export async function updateArtifactMetadata(
     }
   }
 
-  const updated = await db.updateArtifact(slug, {
+  const updated = await db.updateArtifact(existing.slug, {
     title: patch.title,
     description: patch.description,
     projectId,
@@ -733,15 +735,15 @@ export async function updateArtifactMetadata(
   });
 }
 
-export async function deleteArtifactBySlug(slug: string, actor: SessionUser): Promise<boolean> {
+export async function deleteArtifactBySlug(idOrSlug: string, actor: SessionUser): Promise<boolean> {
   const db = await getDb();
-  const existing = await db.getArtifactBySlug(slug);
+  const existing = await getArtifactRecord(idOrSlug);
   if (!existing) return false;
   const role = await resolveArtifactRole(existing, actor);
   if (role !== "owner") {
     throw new Error("Apenas o dono do artefato pode excluí-lo.");
   }
-  const deleted = await db.deleteArtifact(slug);
+  const deleted = await db.deleteArtifact(existing.slug);
   if (deleted) {
     await deleteArtifactStorage(existing.id);
   }
@@ -749,12 +751,12 @@ export async function deleteArtifactBySlug(slug: string, actor: SessionUser): Pr
 }
 
 export async function grantArtifactPermission(
-  slug: string,
+  idOrSlug: string,
   rawInput: GrantPermissionInput,
   actor: SessionUser
 ): Promise<PermissionEntry> {
   const db = await getDb();
-  const existing = await db.getArtifactBySlug(slug);
+  const existing = await getArtifactRecord(idOrSlug);
   if (!existing) throw new Error("Artefato não encontrado.");
   const role = await resolveArtifactRole(existing, actor);
   if (role !== "owner") {
@@ -772,7 +774,7 @@ export async function grantArtifactPermission(
     toEmail: entry.emailOrDomain,
     targetTitle: existing.title,
     targetKind: "artefato",
-    targetUrl: `${getConfig().baseUrl}/artifacts/${existing.slug}`,
+    targetUrl: `${getConfig().baseUrl}/artifacts/${existing.id}`,
     role: entry.role,
     invitedBy: actor.email,
   });
@@ -781,12 +783,12 @@ export async function grantArtifactPermission(
 }
 
 export async function revokeArtifactPermission(
-  slug: string,
+  idOrSlug: string,
   emailOrDomain: string,
   actor: SessionUser
 ): Promise<boolean> {
   const db = await getDb();
-  const existing = await db.getArtifactBySlug(slug);
+  const existing = await getArtifactRecord(idOrSlug);
   if (!existing) throw new Error("Artefato não encontrado.");
   const role = await resolveArtifactRole(existing, actor);
   if (role !== "owner") {
@@ -795,18 +797,20 @@ export async function revokeArtifactPermission(
   return db.deleteArtifactPermission(existing.id, emailOrDomain);
 }
 
-export async function recordArtifactView(slug: string): Promise<void> {
+export async function recordArtifactView(idOrSlug: string): Promise<void> {
   const db = await getDb();
-  await db.incrementViewCount(slug);
+  const existing = await getArtifactRecord(idOrSlug);
+  if (!existing) return;
+  await db.incrementViewCount(existing.slug);
 }
 
 export async function getArtifactFileBuffer(
-  slug: string,
+  idOrSlug: string,
   versionStr: string,
   relativePath?: string
 ): Promise<{ buffer: Buffer; mimeType: string; safePath: string } | null> {
   const db = await getDb();
-  const record = await db.getArtifactBySlug(slug);
+  const record = await getArtifactRecord(idOrSlug);
   if (!record) return null;
 
   const version = await db.getVersion(record.id, versionStr);
@@ -821,7 +825,7 @@ export async function getArtifactFileBuffer(
  * Refuses to read unless `allowMcpRead === true` on the artifact.
  */
 export async function readArtifactContentForMcp(
-  slug: string,
+  idOrSlug: string,
   actor: SessionUser,
   requestedVersion?: string
 ): Promise<{
@@ -833,26 +837,26 @@ export async function readArtifactContentForMcp(
   files: Array<{ path: string; mimeType: string; content: string }>;
 }> {
   const db = await getDb();
-  const record = await db.getArtifactBySlug(slug);
+  const record = await getArtifactRecord(idOrSlug);
   if (!record) {
-    throw new Error(`Artefato "${slug}" não encontrado.`);
+    throw new Error(`Artefato "${idOrSlug}" não encontrado.`);
   }
 
   const role = await resolveArtifactRole(record, actor);
   if (!role) {
-    throw new Error(`Sem permissão para acessar "${slug}".`);
+    throw new Error(`Sem permissão para acessar "${idOrSlug}".`);
   }
 
   if (!record.allowMcpRead) {
     throw new Error(
-      `Leitura via MCP não está habilitada para "${slug}". Ative "Permitir leitura via MCP" nas configurações deste artefato no Minerva.`
+      `Leitura via MCP não está habilitada para "${idOrSlug}". Ative "Permitir leitura via MCP" nas configurações deste artefato no Minerva.`
     );
   }
 
   const targetVerStr = requestedVersion || record.latestVersion;
   const version = await db.getVersion(record.id, targetVerStr);
   if (!version) {
-    throw new Error(`Versão "${targetVerStr}" não encontrada em "${slug}".`);
+    throw new Error(`Versão "${targetVerStr}" não encontrada em "${idOrSlug}".`);
   }
 
   const textFiles: Array<{ path: string; mimeType: string; content: string }> = [];

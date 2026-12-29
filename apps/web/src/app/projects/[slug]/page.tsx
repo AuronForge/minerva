@@ -92,7 +92,7 @@ export default async function ProjectPortalPage({
             {detail.artifacts.map((art) => (
               <Link
                 key={art.id}
-                href={`/artifacts/${art.slug}`}
+                href={`/artifacts/${art.id}`}
                 className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 hover:border-[var(--accent)] transition-all"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">

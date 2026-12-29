@@ -10,7 +10,7 @@ import {
   type SectionEngagementStat,
   type SessionUser,
 } from "@minerva/shared";
-import { resolveArtifactRole } from "./artifacts";
+import { getArtifactRecord, resolveArtifactRole } from "./artifacts";
 import { matchesEmailOrDomain } from "./auth";
 import { getDb } from "./db";
 
@@ -20,7 +20,7 @@ export async function trackArtifactAnalyticsEvent(
   user: SessionUser | null
 ): Promise<{ recorded: boolean }> {
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) {
     throw new Error("Artefato não encontrado.");
   }
@@ -56,7 +56,7 @@ export async function getArtifactAnalyticsSummary(
   windowDays = 30
 ): Promise<ArtifactAnalyticsSummary> {
   const db = await getDb();
-  const artifact = await db.getArtifactBySlug(slug);
+  const artifact = await getArtifactRecord(slug);
   if (!artifact) {
     throw new Error("Artefato não encontrado.");
   }

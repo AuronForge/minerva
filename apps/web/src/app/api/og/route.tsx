@@ -15,8 +15,8 @@ function truncate(str: string, max: number): string {
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const slug = url.searchParams.get("slug");
-  const record = slug ? await getArtifactRecord(slug) : null;
+  const idOrSlug = url.searchParams.get("id") || url.searchParams.get("slug");
+  const record = idOrSlug ? await getArtifactRecord(idOrSlug) : null;
 
   let projectClientName: string | null = null;
   let accentColor = "#00A6E2";

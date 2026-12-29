@@ -612,7 +612,7 @@ export function ArtifactViewerClient({
                 <select
                   aria-label="Selecionar versão SemVer"
                   value={activeVersion.version}
-                  onChange={(e) => router.push(`/artifacts/${artifact.slug}?v=${encodeURIComponent(e.target.value)}`)}
+                  onChange={(e) => router.push(`/artifacts/${artifact.id}?v=${encodeURIComponent(e.target.value)}`)}
                   className="h-8 shrink-0 max-w-[145px] rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-mono text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none cursor-pointer"
                 >
                   {versions.map((v) => (
@@ -728,7 +728,7 @@ export function ArtifactViewerClient({
                     <button
                       type="button"
                       onClick={() => copySectionLink(s.id)}
-                      title={`Copiar /artifacts/${artifact.slug}#${s.id}`}
+                      title={`Copiar /artifacts/${artifact.id}#${s.id}`}
                       className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] font-normal text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer shrink-0"
                     >
                       {isCopied ? (
@@ -981,7 +981,7 @@ export function ArtifactViewerClient({
 
       {diffOpen && versions.length >= 2 && (
         <VersionDiffModal
-          slug={artifact.slug}
+          slug={artifact.id}
           versions={versions}
           initialFrom={
             artifact.publishedVersion && artifact.publishedVersion !== activeVersion.version
