@@ -12,7 +12,7 @@
 flowchart LR
   H0["v1.0–v2.0 · Entregue ✅<br/>Fundação, Curadoria, MCP Híbrido,<br/>Comentários, PDF, OAuth, Hub SSO,<br/>Analytics, Templates, S3/R2"]
   H1["v2.1 · Curto Prazo (Agora)<br/>Prontidão de Produção,<br/>WhatsApp OG PNG, Hardening<br/>& UX de Gestão"]
-  H2["v3.0 · Médio Prazo (Próximo)<br/>Aceite Formal de Propostas,<br/>Threads/Menções, Webhooks,<br/>Templates Custom & AI Review"]
+  H2["v3.0 · Médio Prazo (Próximo)<br/>Aceite Formal de Propostas,<br/>Grafo de Arquivos & Projetos,<br/>Threads/Menções, Webhooks & AI Review"]
   H3["v4.0 · Longo Prazo (Futuro)<br/>Multi-Tenant, Hub AuronForge Shell,<br/>Artefatos Conectados a Dados Vivos<br/>& Compliance Enterprise"]
 
   H0 --> H1 --> H2 --> H3
@@ -51,6 +51,7 @@ flowchart LR
 | Iniciativa | Valor de Negócio | Prioridade | Esforço |
 | :--- | :--- | :---: | :---: |
 | **Aceite Formal de Propostas (Sign-off Executivo)** | Permitir que um cliente autenticado clique em **"Aprovar Proposta v1.2.0"**, registrando prova auditável (e-mail autenticado, timestamp, versão SemVer, hash SHA-256 do bundle e observação opcional). | **P0** | M |
+| **Grafo de Relações entre Arquivos e Projetos (Knowledge Graph)** | Construir e navegar visualmente um grafo interativo conectando Projetos, Artefatos, Labels, Versões SemVer e referências cruzadas entre documentos (`/a/<slug>`, `#secao` e assets relacionados) — disponível na UI (`/graph`) e via MCP (`minerva_get_knowledge_graph`) respeitando as permissões de acesso. | **P1** | M |
 | **Threads, Menções (`@email`) & Reações em Comentários** | Responder comentários em thread, mencionar colegas/clientes com notificação automática por e-mail e vincular comentários resolvidos à versão SemVer que os endereçou. | **P1** | M |
 | **Webhooks & Integrações de Saída** | Disparar eventos HTTP assinados (`artifact.published`, `comment.created`, `proposal.approved`, `analytics.first_read`) para Slack, Microsoft Teams, n8n, Zapier ou WhatsApp Business. | **P1** | M |
 | **Templates Customizados pelo Usuário** | Permitir salvar qualquer artefato aprovado como template interno da equipe/cliente (além dos 4 oficiais AuronForge), reutilizável na UI e via MCP. | **P1** | M |
@@ -77,7 +78,7 @@ flowchart LR
 | Quadrante | Recomendações Imediatas |
 | :--- | :--- |
 | **Alto Impacto · Baixo Esforço *(Quick Wins)*** | 1. **OG Image PNG** para WhatsApp (`v2.1`)<br/>2. **Drawer de Edição/Permissões no Viewer** (`v2.1`)<br/>3. **Múltiplas API Keys nomeadas** (`v2.1`) |
-| **Alto Impacto · Médio Esforço *(Apostas Principais)*** | 1. **Hardening de Produção (Rate Limit + Backup + Logs)** (`v2.1`)<br/>2. **Aceite Formal de Propostas (Sign-off com SHA-256)** (`v3.0`)<br/>3. **Webhooks (`first_read`, `comment.created`, `approved`)** (`v3.0`) |
+| **Alto Impacto · Médio Esforço *(Apostas Principais)*** | 1. **Hardening de Produção (Rate Limit + Backup + Logs)** (`v2.1`)<br/>2. **Aceite Formal de Propostas (Sign-off com SHA-256)** (`v3.0`)<br/>3. **Grafo de Relações entre Arquivos e Projetos (`/graph` + MCP)** (`v3.0`)<br/>4. **Webhooks (`first_read`, `comment.created`, `approved`)** (`v3.0`) |
 | **Estratégico · Longo Prazo *(Plataforma)*** | 1. **Suporte a React/TSX em Sandbox** (`v4.0`)<br/>2. **Workspaces Multi-Tenant & Shell do Hub AuronForge** (`v4.0`) |
 
 ---
