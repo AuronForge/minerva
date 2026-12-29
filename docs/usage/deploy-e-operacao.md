@@ -140,8 +140,8 @@ MINERVA_S3_FORCE_PATH_STYLE=true
    MINERVA_ENABLE_SUBDOMAINS=true
    ```
 3. Automaticamente:
-   - `acme.minerva.seudominio.com/` abre o Portal do Projeto `acme` (`/p/acme`);
-   - `acme.minerva.seudominio.com/proposta-q4` abre o artefato `/a/proposta-q4`;
+   - `acme.minerva.seudominio.com/` abre o Portal do Projeto `acme` (`/projects/acme`);
+   - `acme.minerva.seudominio.com/proposta-q4` abre o artefato `/artifacts/proposta-q4`;
    - `proposta-q4.a.minerva.seudominio.com/` abre o artefato isolado.
 
 ### SSO Unificado do Hub AuronForge

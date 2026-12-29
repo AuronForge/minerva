@@ -147,13 +147,13 @@ Códigos temporários de 6 dígitos para login sem senha.
 - Regras de segurança: validade de 10 minutos, máximo de 5 tentativas (`attempts`), invalidado após uso (`consumed_at`).
 
 ### `projects` e `project_permissions`
-Coleções de entregas por cliente ou iniciativa (`/p/<slug>`).
+Coleções de entregas por cliente ou iniciativa (`/projects/<slug>`).
 - Co-branding: `client_name`, `client_logo_url`, `brand_color` (hex `#RRGGBB`).
 - Subdomínio dedicado: `custom_domain` (ex.: `acme.minerva.auronforge.com`).
 - `project_permissions`: unicidade em `(project_id, email_or_domain)` com `role ∈ {'viewer', 'editor'}`. Permissões aqui são herdadas por todos os artefatos com `artifacts.project_id = projects.id`.
 
 ### `artifacts` e `artifact_permissions`
-Entidade principal de cada entrega publicada (`/a/<slug>`).
+Entidade principal de cada entrega publicada (`/artifacts/<slug>`).
 - `type ∈ {'html', 'markdown', 'mermaid', 'data'}`.
 - `access_mode ∈ {'public', 'unlisted', 'restricted'}`.
 - Ponteiros SemVer:

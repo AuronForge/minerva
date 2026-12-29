@@ -38,7 +38,7 @@ flowchart LR
 | :--- | :--- | :---: | :---: |
 | **Card Open Graph em PNG nativo (`/api/og`)** | WhatsApp (iOS/Android) e LinkedIn exibem miniaturas perfeitas apenas para raster (`PNG`/`JPG`); renderizar o card AuronForge em PNG via Satori/resvg eleva drasticamente a apresentação no compartilhamento. | **P0** | P |
 | **Hardening de Produção & Observabilidade** | Rate limiting por IP/e-mail no OTP (`/api/auth/otp/*`), logs estruturados JSON, métricas `/api/health` expandidas e rotina documentada de backup SQLite/PostgreSQL. | **P0** | M |
-| **Gestão de Metadados & Permissões no Viewer** | Permitir ao `owner` editar título, descrição, labels, `accessMode`, opt-in `allowMcpRead` e convites de e-mail diretamente em um drawer dentro de `/a/[slug]`, sem precisar voltar ao Dashboard. | **P1** | P |
+| **Gestão de Metadados & Permissões no Viewer** | Permitir ao `owner` editar título, descrição, labels, `accessMode`, opt-in `allowMcpRead` e convites de e-mail diretamente em um drawer dentro de `/artifacts/[slug]`, sem precisar voltar ao Dashboard. | **P1** | P |
 | **PDF Server-Side Fiel (Opcional via Headless Chromium)** | Garantir PDF idêntico ao visual de tela inclusive em dashboards HTML complexos com gráficos interativos e fundos escuros, mantendo `window.print()` como fallback leve. | **P1** | M |
 | **Onboarding & Configuração Guiada de MCP** | Botão "Copiar comando pronto" + teste de conexão em tempo real em `/mcp` e geração de múltiplas API Keys nomeadas (ex.: *"Notebook Trabalho"*, *"ChatGPT"*), com revogação individual. | **P1** | M |
 
@@ -51,7 +51,7 @@ flowchart LR
 | Iniciativa | Valor de Negócio | Prioridade | Esforço |
 | :--- | :--- | :---: | :---: |
 | **Aceite Formal de Propostas (Sign-off Executivo)** | Permitir que um cliente autenticado clique em **"Aprovar Proposta v1.2.0"**, registrando prova auditável (e-mail autenticado, timestamp, versão SemVer, hash SHA-256 do bundle e observação opcional). | **P0** | M |
-| **Grafo de Relações entre Arquivos e Projetos (Knowledge Graph)** | Construir e navegar visualmente um grafo interativo conectando Projetos, Artefatos, Labels, Versões SemVer e referências cruzadas entre documentos (`/a/<slug>`, `#secao` e assets relacionados) — disponível na UI (`/graph`) e via MCP (`minerva_get_knowledge_graph`) respeitando as permissões de acesso. | **P1** | M |
+| **Grafo de Relações entre Arquivos e Projetos (Knowledge Graph)** | Construir e navegar visualmente um grafo interativo conectando Projetos, Artefatos, Labels, Versões SemVer e referências cruzadas entre documentos (`/artifacts/<slug>`, `#secao` e assets relacionados) — disponível na UI (`/graph`) e via MCP (`minerva_get_knowledge_graph`) respeitando as permissões de acesso. | **P1** | M |
 | **Threads, Menções (`@email`) & Reações em Comentários** | Responder comentários em thread, mencionar colegas/clientes com notificação automática por e-mail e vincular comentários resolvidos à versão SemVer que os endereçou. | **P1** | M |
 | **Webhooks & Integrações de Saída** | Disparar eventos HTTP assinados (`artifact.published`, `comment.created`, `proposal.approved`, `analytics.first_read`) para Slack, Microsoft Teams, n8n, Zapier ou WhatsApp Business. | **P1** | M |
 | **Templates Customizados pelo Usuário** | Permitir salvar qualquer artefato aprovado como template interno da equipe/cliente (além dos 4 oficiais AuronForge), reutilizável na UI e via MCP. | **P1** | M |

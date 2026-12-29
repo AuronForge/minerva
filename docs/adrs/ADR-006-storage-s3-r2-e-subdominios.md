@@ -23,9 +23,9 @@ Para operar o Minerva em escala multi-cliente e em múltiplas réplicas stateles
    - `MINERVA_STORAGE_DRIVER=s3` executa operações S3/R2 assinadas com **AWS Signature V4** (`AWS4-HMAC-SHA256`), mantendo fallback transparente para leitura local durante migrações graduais.
 2. **Subdomínios no Middleware (`src/middleware.ts`):**
    - Quando `MINERVA_BASE_DOMAIN` está configurado, o middleware intercepta o header `host` (ou `x-forwarded-host`) e faz rewrite interno sem alterar a URL visível no navegador:
-     - `<projeto>.<base>/` → `/p/<projeto>`
-     - `<projeto>.<base>/<artefato>` → `/a/<artefato>`
-     - `<artefato>.a.<base>/` → `/a/<artefato>`
+     - `<projeto>.<base>/` → `/projects/<projeto>`
+     - `<projeto>.<base>/<artefato>` → `/artifacts/<artefato>`
+     - `<artefato>.artifacts.<base>/` → `/artifacts/<artefato>`
 3. **Domínio Customizado por Projeto:** coluna `projects.custom_domain` persistida em SQLite/PostgreSQL e resolvida por `GET /api/domains/resolve`, exibindo a URL dedicada nos cards de Projetos e Portais.
 
 ## Consequências

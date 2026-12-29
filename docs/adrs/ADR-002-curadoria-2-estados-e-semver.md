@@ -24,7 +24,7 @@ Além disso, colaboradores convidados como **Editores** (ex.: `joao@parceiro.com
 2. Cada artefato mantém dois ponteiros independentes: `latest_version` e `published_version`. Leitores (`viewer`) visualizam sempre `published_version` até que uma nova versão em `draft` seja promovida.
 3. Toda publicação via **MCP**, via **Template** ou feita por um **Editor** nasce obrigatoriamente em `draft`.
 4. Apenas o **criador da versão** ou o **Owner** pode promover `draft → published`.
-5. Toda versão segue **SemVer (`MAJOR.MINOR.PATCH`)** imutável, preservando histórico consultável em `/a/<slug>?v=X.Y.Z` e comparável no modal **Diff SemVer**.
+5. Toda versão segue **SemVer (`MAJOR.MINOR.PATCH`)** imutável, preservando histórico consultável em `/artifacts/<slug>?v=X.Y.Z` e comparável no modal **Diff SemVer**.
 6. Antes da aprovação, o **Quality Gate** calcula automaticamente um score `0–100` (segredos vazados, viewport mobile, seções ancoráveis, referências quebradas e peso do bundle) e persiste o resultado em `quality_json`.
 
 ## Consequências

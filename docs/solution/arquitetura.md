@@ -104,9 +104,9 @@ flowchart LR
 
 ### 3.4 Roteamento por Subdomínio & Object Storage S3/R2
 - **Subdomínios (`src/middleware.ts` + `src/lib/domains.ts`):**
-  - `<projeto>.<MINERVA_BASE_DOMAIN>/` → rewrite interno para `/p/<projeto>`;
-  - `<projeto>.<MINERVA_BASE_DOMAIN>/<artefato>` → rewrite para `/a/<artefato>`;
-  - `<artefato>.a.<MINERVA_BASE_DOMAIN>/` → rewrite para `/a/<artefato>`;
+  - `<projeto>.<MINERVA_BASE_DOMAIN>/` → rewrite interno para `/projects/<projeto>`;
+  - `<projeto>.<MINERVA_BASE_DOMAIN>/<artefato>` → rewrite para `/artifacts/<artefato>`;
+  - `<artefato>.artifacts.<MINERVA_BASE_DOMAIN>/` → rewrite para `/artifacts/<artefato>`;
   - Domínios dedicados por projeto (`projects.custom_domain`) resolvíveis via `GET /api/domains/resolve`.
 - **Storage Plugável (`src/lib/storage.ts`):**
   - Modo `local` (padrão): grava em `${MINERVA_DATA_DIR}/artifacts/<artifactId>/v<semver>/...`;

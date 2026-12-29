@@ -1,9 +1,7 @@
-const RESERVED_SUBDOMAINS = new Set(["www", "app", "minerva", "api", "a", "hub", "static", "cdn"]);
+const RESERVED_SUBDOMAINS = new Set(["www", "app", "minerva", "api", "artifacts", "hub", "static", "cdn"]);
 const RESERVED_ROOT_PATHS = new Set([
   "api",
   "_next",
-  "a",
-  "p",
   "artifacts",
   "projects",
   "publish",
@@ -26,7 +24,7 @@ export interface SubdomainResolution {
 
 /**
  * Resolves subdomain requests against MINERVA_BASE_DOMAIN:
- * - <artifact-slug>.a.<baseDomain>/         -> /artifacts/<artifact-slug>
+ * - <artifact-slug>.artifacts.<baseDomain>/ -> /artifacts/<artifact-slug>
  * - <project-slug>.<baseDomain>/            -> /projects/<project-slug>
  * - <project-slug>.<baseDomain>/<art-slug>  -> /artifacts/<art-slug>
  */
@@ -50,8 +48,8 @@ export function resolveSubdomainPath(
   const subPart = host.slice(0, -(baseDomain.length + 1));
   const labels = subPart.split(".").filter(Boolean);
 
-  // Pattern 1: <artifact-slug>.a.<baseDomain>
-  if (labels.length === 2 && labels[1] === "a") {
+  // Pattern 1: <artifact-slug>.artifacts.<baseDomain>
+  if (labels.length === 2 && labels[1] === "artifacts") {
     const artifactSlug = labels[0];
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(artifactSlug) && (pathname === "/" || pathname === "")) {
       return { kind: "artifact", slug: artifactSlug, rewritePath: `/artifacts/${artifactSlug}` };
@@ -108,7 +106,7 @@ export function buildArtifactSubdomainUrl(
     if (projectSlug) {
       return `${proto}://${projectSlug}.${baseDomain}/${artifactSlug}`;
     }
-    return `${proto}://${artifactSlug}.a.${baseDomain}`;
+    return `${proto}://${artifactSlug}.artifacts.${baseDomain}`;
   }
   return null;
 }

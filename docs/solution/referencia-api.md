@@ -25,7 +25,7 @@ As rotas autenticadas aceitam qualquer um dos 3 métodos abaixo:
 | `GET /api/hub/identity` | Opcional | Introspecção da identidade autenticada no Hub (`authenticated`, `user`, `cookieDomain`). |
 | `POST /api/hub/handoff` | Autenticado | Emite token curto assinado `hub.<hmac>` (5 min) para salto SSO para outro módulo do Hub. |
 | `GET /api/hub/handoff?token=...&returnTo=/` | Token `hub.` | Valida token recebido de outro módulo, cria/atualiza o usuário e define o cookie `minerva_session`. |
-| `GET /api/domains/resolve?host=...&path=/` | Pública | Resolve domínio customizado de projeto ou subdomínio wildcard para `/p/<slug>` ou `/a/<slug>`. |
+| `GET /api/domains/resolve?host=...&path=/` | Pública | Resolve domínio customizado de projeto ou subdomínio wildcard para `/projects/<slug>` ou `/artifacts/<slug>`. |
 
 ---
 
