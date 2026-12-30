@@ -331,16 +331,24 @@ export function ArtifactViewerClient({
       </span>
     );
 
+  const isHtmlIframe = artifact.type === "html" && Boolean(iframeSrc);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
+    <div
+      className={
+        isHtmlIframe
+          ? "h-screen overflow-hidden flex flex-col bg-[var(--bg)]"
+          : "min-h-screen flex flex-col bg-[var(--bg)]"
+      }
+    >
       {/* Co-branding Accent Stripe (US-22) */}
       {!presentationMode && artifact.projectBrandColor && (
-        <div className="no-print h-1 w-full" style={{ backgroundColor: artifact.projectBrandColor }} />
+        <div className="no-print h-1 w-full shrink-0" style={{ backgroundColor: artifact.projectBrandColor }} />
       )}
 
       {/* Curation Draft Banner */}
       {!presentationMode && activeVersion.status === "draft" && (
-        <div className="no-print border-b border-[var(--draft)]/35 bg-[var(--draft-soft)] px-4 py-2.5">
+        <div className="no-print shrink-0 border-b border-[var(--draft)]/35 bg-[var(--draft-soft)] px-4 py-2.5">
           <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-[var(--fg)]">
               <span className="rounded-md bg-[var(--draft)] px-2 py-0.5 font-mono font-semibold text-[#101419]">
@@ -435,7 +443,7 @@ export function ArtifactViewerClient({
 
       {/* Slim Viewer Header (hidden in Presentation Mode) */}
       {!presentationMode && (
-        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 shrink-0 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
           <div className="mx-auto flex h-14 w-full max-w-[1680px] items-center justify-between gap-3 px-3 sm:px-5">
             <div className="flex flex-1 items-center gap-2 min-w-0 overflow-hidden">
               <Link
@@ -867,8 +875,8 @@ export function ArtifactViewerClient({
       )}
 
       {/* Main Content Area */}
-      {artifact.type === "html" && iframeSrc ? (
-        <div className="relative flex-1 flex flex-col">
+      {isHtmlIframe && iframeSrc ? (
+        <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
           <iframe
             ref={iframeRef}
             src={iframeSrc}
@@ -885,8 +893,7 @@ export function ArtifactViewerClient({
                 }, 120);
               }
             }}
-            className="w-full flex-1 border-0 bg-white"
-            style={{ minHeight: presentationMode ? "100vh" : "calc(100vh - 3.5rem)" }}
+            className="w-full h-full flex-1 border-0 bg-white"
           />
         </div>
       ) : (
