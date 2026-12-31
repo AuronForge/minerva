@@ -17,7 +17,7 @@ Ao mesmo tempo, em artefatos **restritos** (`accessMode = "restricted"`), subrec
 ## Alternativas Consideradas
 
 1. **`iframe` com `allow-same-origin`:** descartada por permitir escape de sandbox e requisições autenticadas ao backend do Minerva.
-2. **Domínio separado obrigatório para assets (ex.: `*.usercontent.com`):** excelente em nuvem, porém quebra a experiência *zero-config* em `localhost:3000` e em deploys internos sem DNS wildcard.
+2. **Domínio separado obrigatório para assets (ex.: `*.usercontent.com`):** excelente em nuvem, porém quebra a experiência *zero-config* em `localhost:4302` e em deploys internos sem DNS wildcard.
 3. **Origem opaca (`sandbox` sem `allow-same-origin` + `CSP: sandbox`) com token HMAC de curta duração no path (`/api/raw/<slug>/t/<token>/<arquivo>`):** escolhida.
 
 ## Decisão
@@ -29,5 +29,5 @@ Ao mesmo tempo, em artefatos **restritos** (`accessMode = "restricted"`), subrec
 
 ## Consequências
 
-- **Positivas:** isolamento real contra XSS/CSRF já em `localhost:3000`; bundles multi-arquivo funcionam em artefatos restritos sem cookies; links de seção e PDF funcionam dentro de dashboards HTML.
+- **Positivas:** isolamento real contra XSS/CSRF já em `localhost:4302`; bundles multi-arquivo funcionam em artefatos restritos sem cookies; links de seção e PDF funcionam dentro de dashboards HTML.
 - **Negativas / Trade-offs:** artefatos HTML em origem opaca não podem usar `window.localStorage` dentro do iframe; URLs raw expiram após 4h (o recarregamento do viewer renova o token automaticamente).

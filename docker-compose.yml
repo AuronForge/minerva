@@ -4,10 +4,10 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "${PORT:-3000}:3000"
+      - "${PORT:-4302}:4302"
     environment:
-      - PORT=3000
-      - MINERVA_BASE_URL=${MINERVA_BASE_URL:-http://localhost:3000}
+      - PORT=4302
+      - MINERVA_BASE_URL=${MINERVA_BASE_URL:-http://localhost:4302}
       - MINERVA_ADMIN_EMAIL=${MINERVA_ADMIN_EMAIL:-admin@auronforge.local}
       - MINERVA_API_KEY=${MINERVA_API_KEY:-minerva-dev-key-change-me}
       - MINERVA_SESSION_SECRET=${MINERVA_SESSION_SECRET:-minerva-session-secret-change-me}
@@ -42,7 +42,7 @@ services:
     volumes:
       - minerva_data:/data
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4302/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

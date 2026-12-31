@@ -69,11 +69,11 @@ npm run dev
 
 *(Para rodar em modo produção local em vez de desenvolvimento, troque `npm run dev` por `npm run start`.)*
 
-Quando aparecer `✓ Ready`, abra no navegador: **`http://localhost:3000`**
+Quando aparecer `✓ Ready`, abra no navegador: **`http://localhost:4302`**
 
 ### Passo 4 — Popular exemplos iniciais *(opcional, recomendado no primeiro uso)*
 
-Com o servidor rodando em `http://localhost:3000`, abra **outro terminal** na pasta do projeto e rode:
+Com o servidor rodando em `http://localhost:4302`, abra **outro terminal** na pasta do projeto e rode:
 
 ```bash
 # Se você mudou MINERVA_API_KEY no apps/web/.env.local, informe-a aqui:
@@ -89,7 +89,7 @@ Isso cria um projeto de demonstração + 2 artefatos publicados (um **Markdown c
 
 ### Passo 5 — Fazer o primeiro login como Admin
 
-1. Acesse `http://localhost:3000/publish` ou `http://localhost:3000/projects`.
+1. Acesse `http://localhost:4302/publish` ou `http://localhost:4302/projects`.
 2. Na tela de acesso, escolha uma das duas formas:
    - **Forma mais rápida:** clique em **"Entrar com API Key administrativa"** e cole o valor de `MINERVA_API_KEY` do seu `apps/web/.env.local`.
    - **Via código OTP (como um cliente faz):** digite `admin@auronforge.local`, clique em **Enviar código**, copie o código de 6 dígitos exibido no aviso amarelo (ou no console do terminal) e confirme.
@@ -121,7 +121,7 @@ docker compose up -d --build
 docker compose --profile postgres up -d --build
 ```
 
-Verifique se subiu corretamente abrindo `http://localhost:3000/api/health`.
+Verifique se subiu corretamente abrindo `http://localhost:4302/api/health`.
 
 ---
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.MINERVA_BASE_URL || "http://localhost:3000"),
+  metadataBase: new URL(process.env.MINERVA_BASE_URL || "http://localhost:4302"),
   title: "Minerva by AuronForge — Publicação de Artefatos de IA",
   description:
     "Publique, faça curadoria SemVer e compartilhe dashboards interativos, análises, propostas comerciais e documentações geradas com IA.",

@@ -30,7 +30,7 @@ openssl rand -hex 32   # use em MINERVA_SESSION_SECRET
 
 ### Passo 2 — Editar `.env` na raiz (configuração mínima de produção)
 ```env
-PORT=3000
+PORT=4302
 MINERVA_BASE_URL=https://minerva.seudominio.com
 MINERVA_ADMIN_EMAIL=voce@seudominio.com
 MINERVA_API_KEY=<cole-a-chave-aleatoria-1>
@@ -57,7 +57,7 @@ docker compose --profile postgres up -d --build
 Verifique os logs e o healthcheck:
 ```bash
 docker compose ps
-curl http://127.0.0.1:3000/api/health
+curl http://127.0.0.1:4302/api/health
 ```
 
 ### Passo 4 — Publicar com HTTPS automático (Caddy)
@@ -65,7 +65,7 @@ Aponte o DNS `A` de `minerva.seudominio.com` para o IP da VPS e configure um `Ca
 
 ```caddy
 minerva.seudominio.com {
-    reverse_proxy 127.0.0.1:3000
+    reverse_proxy 127.0.0.1:4302
 }
 ```
 
@@ -175,7 +175,7 @@ docker compose up -d --build
 
 | Variável | Obrigatória em Prod? | Padrão |
 | :--- | :---: | :--- |
-| `MINERVA_BASE_URL` | **Sim** | `http://localhost:3000` |
+| `MINERVA_BASE_URL` | **Sim** | `http://localhost:4302` |
 | `MINERVA_ADMIN_EMAIL` | **Sim** | `admin@auronforge.local` |
 | `MINERVA_API_KEY` | **Sim** | `minerva-dev-key-local` |
 | `MINERVA_SESSION_SECRET` | **Sim** | *(derivado da API Key)* |

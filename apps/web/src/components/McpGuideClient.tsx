@@ -530,7 +530,7 @@ export function McpGuideClient({ baseUrl, localMcpPath, user, initialKeys }: Mcp
             <CopySnippet
               title="Expor localmente para testar no ChatGPT com Cloudflare Tunnel"
               language="bash"
-              code={`cloudflared tunnel --url http://localhost:3000\n# Use https://xxxx.trycloudflare.com/api/mcp no conector do ChatGPT`}
+              code={`cloudflared tunnel --url http://localhost:4302\n# Use https://xxxx.trycloudflare.com/api/mcp no conector do ChatGPT`}
             />
           </div>
         )}

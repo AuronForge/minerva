@@ -2,7 +2,7 @@
 /**
  * Seeds a showcase AuronForge Project + 2 published artifacts (HTML Dashboard with data-minerva-section + Rich Markdown with Mermaid)
  */
-const BASE_URL = (process.env.MINERVA_URL || "http://localhost:3000").replace(/\/+$/, "");
+const BASE_URL = (process.env.MINERVA_URL || "http://localhost:4302").replace(/\/+$/, "");
 const API_KEY = process.env.MINERVA_API_KEY || "minerva-dev-key-local";
 
 async function api(path, body) {

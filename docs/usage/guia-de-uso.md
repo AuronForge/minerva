@@ -142,7 +142,7 @@ Use **Projetos** quando um cliente tiver várias entregas (ex.: Proposta + Dashb
 
 ## 8. Perguntas Frequentes (FAQ)
 
-- **Testei no celular e não abriu `localhost:3000`:** `localhost` aponta para o próprio celular. Na mesma rede Wi-Fi, use o endereço **Network** exibido no terminal ao iniciar o servidor (ex.: `http://192.168.0.151:3000`). Para acesso fora da sua rede, siga o [Guia de Deploy](./deploy-e-operacao.md).
+- **Testei no celular e não abriu `localhost:4302`:** `localhost` aponta para o próprio celular. Na mesma rede Wi-Fi, use o endereço **Network** exibido no terminal ao iniciar o servidor (ex.: `http://192.168.0.151:4302`). Para acesso fora da sua rede, siga o [Guia de Deploy](./deploy-e-operacao.md).
 - **Publiquei via MCP e o cliente diz que ainda vê a versão antiga:** toda publicação via MCP entra em **Rascunho**. Abra o link de revisão retornado pela IA e clique em **Aprovar e Publicar**.
 - **Minha IA disse que não tem permissão para ler um artefato ou comentários:** por segurança, a leitura via MCP é **opt-in por artefato**. Abra o artefato no Dashboard (`/`) → ícone de gerenciar → ative **"Permitir leitura via MCP"** e salve.
 - **Criei um HTML interativo, mas o botão "Seções" não apareceu:** adicione `id="minha-secao" data-minerva-section="Título da Seção"` nas tags `<section>` do seu HTML (ou peça para sua IA ler `minerva://guidelines/auronforge`).

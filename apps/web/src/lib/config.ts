@@ -35,7 +35,7 @@ export interface MinervaConfig {
 }
 
 function getBaseUrl(): string {
-  const raw = process.env.MINERVA_BASE_URL || `http://localhost:${process.env.PORT || "3000"}`;
+  const raw = process.env.MINERVA_BASE_URL || `http://localhost:${process.env.PORT || "4302"}`;
   return raw.replace(/\/+$/, "");
 }
 

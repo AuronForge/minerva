@@ -22,7 +22,7 @@ const MAX_DIR_FILES = 150;
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 
 function getClient(): MinervaApiClient {
-  const url = process.env.MINERVA_URL || process.env.MINERVA_BASE_URL || "http://localhost:3000";
+  const url = process.env.MINERVA_URL || process.env.MINERVA_BASE_URL || "http://localhost:4302";
   const apiKey = process.env.MINERVA_API_KEY || "minerva-dev-key-local";
   return new MinervaApiClient(url, apiKey);
 }

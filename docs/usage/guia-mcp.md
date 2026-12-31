@@ -26,7 +26,7 @@ npm.cmd run build --workspace=@minerva/mcp-local
 Verifique se o arquivo `apps/mcp-local/dist/index.js` foi criado.
 
 ### Passo 2 — Gerar uma chave de acesso individual (`mnv_...`)
-1. Abra o Minerva no navegador (ex.: `http://localhost:3000/mcp`) e certifique-se de estar logado.
+1. Abra o Minerva no navegador (ex.: `http://localhost:4302/mcp`) e certifique-se de estar logado.
 2. Clique em **Testar Conexão & Status MCP** para confirmar que o servidor está online.
 3. Na seção **Chaves de Acesso MCP (Pessoais & Colegas)**:
    - Informe um nome (ex.: `Meu Antigravity` ou `Notebook Trabalho`);
@@ -45,7 +45,7 @@ Verifique se o arquivo `apps/mcp-local/dist/index.js` foi criado.
       "command": "node",
       "args": ["C:/caminho/absoluto/minerva/apps/mcp-local/dist/index.js"],
       "env": {
-        "MINERVA_URL": "http://localhost:3000",
+        "MINERVA_URL": "http://localhost:4302",
         "MINERVA_API_KEY": "mnv_sua_chave_gerada"
       }
     }
@@ -57,7 +57,7 @@ Verifique se o arquivo `apps/mcp-local/dist/index.js` foi criado.
 **Modo Local (`stdio`, lê arquivos/pastas do disco):**
 ```bash
 claude mcp add minerva \
-  -e MINERVA_URL=http://localhost:3000 \
+  -e MINERVA_URL=http://localhost:4302 \
   -e MINERVA_API_KEY=mnv_sua_chave_gerada \
   -- node "/caminho/absoluto/minerva/apps/mcp-local/dist/index.js"
 ```
@@ -76,7 +76,7 @@ claude mcp add --transport http minerva https://seu-minerva.com/api/mcp \
       "command": "node",
       "args": ["/caminho/absoluto/minerva/apps/mcp-local/dist/index.js"],
       "env": {
-        "MINERVA_URL": "http://localhost:3000",
+        "MINERVA_URL": "http://localhost:4302",
         "MINERVA_API_KEY": "mnv_sua_chave_gerada"
       }
     }
@@ -85,7 +85,7 @@ claude mcp add --transport http minerva https://seu-minerva.com/api/mcp \
 ```
 
 #### ChatGPT (Conector MCP Remoto)
-1. Exponha seu Minerva via HTTPS (deploy em VPS/Docker ou teste local com `cloudflared tunnel --url http://localhost:3000`).
+1. Exponha seu Minerva via HTTPS (deploy em VPS/Docker ou teste local com `cloudflared tunnel --url http://localhost:4302`).
 2. No ChatGPT, adicione um conector MCP apontando para:
    - **URL:** `https://seu-minerva.com/api/mcp`
    - **Autenticação:** `Authorization: Bearer mnv_sua_chave_gerada`
@@ -178,7 +178,7 @@ O Minerva permite compartilhar o acesso MCP com colegas **sem entregar sua senha
 | Sintoma / Erro | Causa Provável | Como Resolver |
 | :--- | :--- | :--- |
 | **`401 Unauthorized`** | Chave incorreta, revogada ou ausente no `env`/`headers`. | Gere uma nova chave em `/mcp` e verifique se `MINERVA_API_KEY` (local) ou `Authorization: Bearer ...` (remoto) foi colado sem espaços extras. |
-| **`fetch failed` / `ECONNREFUSED`** | O servidor Minerva não está rodando ou `MINERVA_URL` está errado. | Confirme que `http://localhost:3000/api/health` responde `200 OK` (ou teste a URL HTTPS). |
+| **`fetch failed` / `ECONNREFUSED`** | O servidor Minerva não está rodando ou `MINERVA_URL` está errado. | Confirme que `http://localhost:4302/api/health` responde `200 OK` (ou teste a URL HTTPS). |
 | **`Cannot find module .../apps/mcp-local/dist/index.js`** | O pacote `mcp-local` ainda não foi compilado ou o caminho no JSON é relativo. | Rode `npm run build --workspace=@minerva/shared --workspace=@minerva/mcp-local` e use o **caminho absoluto** no `args`. |
 | **`Leitura via MCP não está habilitada`** | Proteção opt-in (`allowMcpRead = false`) ativa por padrão. | No Dashboard (`/`), clique em gerenciar o artefato e ative **"Permitir leitura via MCP"**. |
-| **ChatGPT não conecta em `localhost:3000`** | ChatGPT acessa a partir da nuvem e não enxerga `localhost`. | Faça deploy com HTTPS ou rode `cloudflared tunnel --url http://localhost:3000` para testes rápidos. |
+| **ChatGPT não conecta em `localhost:4302`** | ChatGPT acessa a partir da nuvem e não enxerga `localhost`. | Faça deploy com HTTPS ou rode `cloudflared tunnel --url http://localhost:4302` para testes rápidos. |
